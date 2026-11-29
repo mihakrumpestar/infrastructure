@@ -5,6 +5,7 @@
       {
         config,
         lib,
+        osConfig,
         pkgs,
         ...
       }:
@@ -57,6 +58,12 @@
                 '';
               };
             }
+
+            (lib.mkIf osConfig.services.netbird.ui.enable {
+              # Replace the tray's self-generated entry, which pins a versioned store path.
+              xdg.configFile."autostart/netbird.desktop".source =
+                "${osConfig.services.netbird.clients.netbird.wrapper}/share/applications/netbird.desktop";
+            })
 
             (lib.mkIf config.my.home.fullAutostart.enable {
               home.packages = [
