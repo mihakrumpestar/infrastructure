@@ -121,33 +121,23 @@
     # Session and navigation
     "browser.uidensity" = 1; # Compact mode
 
-    # Privacy: FPP instead of RFP. RFP cannot be partially relaxed (every
-    # RFPTarget returns true in RFP mode), so it forces UTC, light
-    # prefers-color-scheme, canvas placeholder and reduced WebGL. FPP runs the
-    # same engine with all targets on minus the ones we need to work.
-    # +AllTargets first so new upstream targets default to on.
+    # Use Gecko's default FPP targets. +AllTargets also enables spoofing that
+    # can break site behavior, such as reporting a different display scale.
     "privacy.resistFingerprinting" = false;
     "privacy.resistFingerprinting.pbmode" = false;
     "privacy.fingerprintingProtection" = true;
     "privacy.fingerprintingProtection.pbmode" = true;
-    # Under RFP the remote override list was inert; under FPP it is live, and
-    # Mozilla's collection already relaxes canvas and WebGL on google.com and
-    # bing.com. Disable it so the effective set is only what this file says.
+    # Keep the explicit compatibility overrides without remote per-site rules.
     "privacy.fingerprintingProtection.remoteOverrides.enabled" = false;
     "privacy.fingerprintingProtection.overrides" =
-      "+AllTargets,"
-      + "-JSDateTimeUTC," # real timezone
+      "-JSDateTimeUTC," # real timezone
       + "-CSSPrefersColorScheme," # real prefers-color-scheme
-      # Canvas: exact first-party readback with no noise and no prompt, while
-      # CanvasExtractionFromThirdPartiesIsBlocked stays ON so embedded frames
-      # still get a placeholder. Measured: first-party 18,52,86,255 (the drawn
-      # colour), third-party random.
+      # Preserve exact first-party canvas readback without a prompt.
       + "-CanvasRandomization,"
       + "-EfficientCanvasRandomization,"
       + "-CanvasImageExtractionPrompt,"
       + "-CanvasExtractionBeforeUserInputIsBlocked,"
-      # WebGL: renderer/vendor strings real; capability limits (2048 caps,
-      # precision ranges) stay guarded, they carry more entropy than the string.
+      # Preserve the real WebGL renderer and vendor strings.
       + "-WebGLRenderInfo,"
       + "-WebGLRandomization,"
       + "-WebGLRendererConstant,"
