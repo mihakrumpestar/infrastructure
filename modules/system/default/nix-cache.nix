@@ -43,7 +43,7 @@ in
           fi
 
           if ! ${config.nix.package}/bin/nix copy \
-            --to ${lib.escapeShellArg "${cacheUrl}&secret-key=${signingKeyPath}"} \
+            --to ${lib.escapeShellArg "${cacheUrl}&compression=zstd&secret-key=${signingKeyPath}"} \
             $OUT_PATHS; then
             echo "nix-cache: upload failed for $OUT_PATHS" >&2
           fi
