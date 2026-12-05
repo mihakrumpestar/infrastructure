@@ -15,6 +15,50 @@
         opencodeUrl = "http://${urlHost}:${toString cfg.opencodeServerPort}";
         source = inputs.openchamber.packages.${pkgs.stdenv.hostPlatform.system};
 
+        openchamberDataDir = "${config.home.homeDirectory}/.config/openchamber";
+
+        # Load the upstream V2 plugin even before OpenChamber opens its runtime bridge.
+        openchamberPlugin =
+          pkgs.runCommand "openchamber-opencode-plugin"
+            {
+              nativeBuildInputs = [ pkgs.nodejs ];
+            }
+            ''
+              mkdir -p "$out"
+              # Keep the Nix sandbox's temporary directory out of tool descriptions.
+              TMPDIR=/tmp node --input-type=module - \
+                "${source.openchamber.core}/lib/openchamber/packages/web/build/server/lib/opencode/external-plugin-bridge.js" \
+                ${lib.escapeShellArg openchamberDataDir} "$out" <<'JS'
+              import { writeFileSync } from "node:fs";
+              import { join } from "node:path";
+              import { pathToFileURL } from "node:url";
+
+              const [generator, dataDir, out] = process.argv.slice(2);
+              const { EXTERNAL_BRIDGE_FILE_NAME, EXTERNAL_PLUGIN_ID, createExternalBridgePluginSource } =
+                await import(pathToFileURL(generator));
+
+              writeFileSync(join(out, "package.json"), JSON.stringify({
+                name: EXTERNAL_PLUGIN_ID,
+                version: "0.0.0",
+                private: true,
+                type: "module",
+                exports: { ".": "./index.js" },
+              }) + "\n");
+              writeFileSync(join(out, "index.js"), createExternalBridgePluginSource(join(dataDir, EXTERNAL_BRIDGE_FILE_NAME)));
+              JS
+            '';
+
+        # Switch System One providers here, not in the service or its template.
+        systemOne = {
+          url = "https://console.nace.ai/v1/systemone";
+          model = "drex-latest";
+          credentials = {
+            sopsFile = "${inputs.infrastructure-secrets}/secrets/sops/krumpy-miha.yaml";
+            key = "llm/openchamber_drex_api_key";
+          };
+        };
+        systemOneTemplate = "openchamber-systemone-endpoint.json";
+
         settings = {
           useSystemTheme = false;
           themeId = "github-dark";
@@ -61,10 +105,12 @@
           weekStartPreference = "monday";
           timeFormatPreference = "24h";
 
+          sessionGoalChecker = "classifier"; # Jev
+
           dictationEnabled = true;
           dictationAutoSend = true;
           sttProvider = "local";
-          sttLocalModel = "parakeet-tdt-0.6b-v3-int8";
+          sttLocalModel = "parakeet-ultra-int8";
           desktopLocalPort = 4097;
         };
 
@@ -179,26 +225,25 @@
             umask 077
             data_dir="''${OPENCHAMBER_DATA_DIR:-$HOME/.config/openchamber}"
             mkdir -p -- "$data_dir"
-            endpoint_file="''${OPENCHAMBER_DREX_ENDPOINT_FILE:-}"
+            endpoint_file="''${OPENCHAMBER_SYSTEMONE_ENDPOINT_FILE:-}"
 
-            link_drex() {
+            link_endpoint() {
               local target="$data_dir/classifier-endpoint.json"
-              jq -es 'length == 1 and (.[0] |
-                .version == 1 and
-                (.endpoint.key | type == "string" and length <= 4000 and test("^nace_sk_[^[:space:]]+$"))
-              )' "$endpoint_file" >/dev/null 2>&1 || return 1
+              jq -es 'length == 1 and (.[0] | .version == 1 and (.endpoint |
+                (.url | type == "string" and length > 0) and
+                (.model | type == "string" and length > 0) and
+                (.key | type == "string" and length <= 4000 and test("^[^[:space:]]+$"))
+              ))' "$endpoint_file" >/dev/null 2>&1 || return 1
               if [ "$(readlink -- "$target" 2>/dev/null || true)" != "$endpoint_file" ]; then
                 ln -sfnT --backup=numbered -- "$endpoint_file" "$target"
               fi
             }
 
             source=off
-            if [ -n "$endpoint_file" ]; then
-              if link_drex; then
-                source=custom
-              else
-                echo "openchamber-classifier: cannot load Drex credentials; leaving the classifier off" >&2
-              fi
+            if [ -n "$endpoint_file" ] && link_endpoint; then
+              source=custom
+            else
+              echo "openchamber-classifier: cannot load System One endpoint; leaving the classifier off" >&2
             fi
 
             tmp="$(mktemp "$data_dir/.classifier.XXXXXX")"
@@ -216,6 +261,20 @@
           openchamberDesktop
         ];
 
+        programs.opencode.settings.plugins = lib.mkAfter [ "${openchamberPlugin}" ];
+
+        sops = {
+          secrets.openchamber_systemone_api_key = systemOne.credentials;
+
+          templates.${systemOneTemplate}.content = builtins.toJSON {
+            version = 1;
+            endpoint = {
+              inherit (systemOne) url model;
+              key = config.sops.placeholder.openchamber_systemone_api_key;
+            };
+          };
+        };
+
         home.activation.openchamberSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
           run ${openchamberSettingsSync}/bin/openchamber-settings-sync
         '';
@@ -223,8 +282,6 @@
         systemd.user.services.openchamber-classifier = {
           Unit = {
             Description = "Configure OpenChamber's permission classifier";
-          }
-          // lib.optionalAttrs cfg.openchamberDrex.enable {
             After = [ "sops-nix.service" ];
             Wants = [ "sops-nix.service" ];
             PartOf = [ "sops-nix.service" ];
@@ -233,12 +290,7 @@
             Type = "oneshot";
             RemainAfterExit = true;
             Environment = [
-              "OPENCHAMBER_DREX_ENDPOINT_FILE=${
-                if cfg.openchamberDrex.enable then
-                  config.sops.templates."openchamber-drex-endpoint.json".path
-                else
-                  ""
-              }"
+              "OPENCHAMBER_SYSTEMONE_ENDPOINT_FILE=${config.sops.templates.${systemOneTemplate}.path}"
             ];
             UMask = "0077";
             ExecStart = "${openchamberClassifier}/bin/openchamber-classifier";

@@ -102,6 +102,8 @@ in
         ...
       }:
       let
+        opencodeSkillsTree = "${config.xdg.configHome}/opencode/skills/**";
+
         anymd = pkgs.writeShellApplication {
           name = "anymd";
           runtimeInputs = [ pkgs.bun ];
@@ -284,6 +286,11 @@ in
                   effect = "allow";
                 }
                 {
+                  action = "external_directory";
+                  resource = opencodeSkillsTree;
+                  effect = "allow";
+                }
+                {
                   action = "edit";
                   resource = "/tmp/**";
                   effect = "allow";
@@ -297,6 +304,12 @@ in
                   action = "edit";
                   resource = "~/go/**";
                   effect = "deny";
+                }
+                # The external-directory grant also applies to edits, so keep their prompt.
+                {
+                  action = "edit";
+                  resource = opencodeSkillsTree;
+                  effect = "ask";
                 }
               ];
 
