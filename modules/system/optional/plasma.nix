@@ -5,7 +5,6 @@
       {
         config,
         lib,
-        pkgs,
         ...
       }:
       {
@@ -339,12 +338,6 @@
             pulse.enable = true;
             #jack.enable = true; # Only if you need it
           };
-
-          # Replace the lock-screen greeter after resume so its PAM worker
-          # opens the FIDO2 token again instead of keeping the stale handle.
-          powerManagement.resumeCommands = ''
-            ${pkgs.procps}/bin/pkill -f 'libexec/kscreenlocker_greet' || true
-          '';
         };
       };
   };
