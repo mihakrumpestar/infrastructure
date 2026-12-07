@@ -27,6 +27,8 @@ Use SOPS-encrypted files for secrets. Get explicit authorization before reading 
 - Run Taskfile checks with `devenv shell -- task <name>`. Use `nix shell` for temporary helper tools.
 - For Git over SSH, use the host alias in `~/.ssh/config.d/keepass.conf`.
 - Use `spt` for Super Productivity tasks. Load `uiautomator2` for Android automation and `cdp` for Chrome automation.
+- **Images:** Use `gpt_imagegen` to generate or edit images. If OpenAI authentication is missing or incompatible, ask the user to connect with **Codex browser (legacy)** or **Codex device code (legacy)**.
+- **Image upscaling:** Run `image-upscale INPUT OUTPUT.png [WIDTHxHEIGHT]` (also `/upscale-image` in OpenCode). It runs locally, center-crops without stretching, and defaults to `3840x2160`. For generated wallpapers, request the closest supported aspect ratio (`1672x941` for 16:9).
 - Keep scratch files under `/tmp/opencode` and clean up your own files before reporting.
 
 ## Reporting

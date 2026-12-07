@@ -90,6 +90,14 @@ let
       version = "3.0.9";
       hash = null;
     };
+
+    # Image generation via Codex browser (legacy) or Codex device code (legacy).
+    # The Sign in with ChatGPT option uses token sharing, which does not support image generation.
+    # https://github.com/yuji-hatakeyama/opencode-gpt-imagegen
+    opencode-gpt-imagegen = {
+      version = "1.2.6";
+      hash = null;
+    };
   };
 in
 {
@@ -103,6 +111,51 @@ in
       }:
       let
         opencodeSkillsTree = "${config.xdg.configHome}/opencode/skills/**";
+
+        imageUpscale = pkgs.writeShellApplication {
+          name = "image-upscale";
+          runtimeInputs = [
+            pkgs.coreutils
+            pkgs.imagemagick
+            pkgs.realesrgan-ncnn-vulkan
+          ];
+          text = ''
+            usage() {
+              echo "Usage: image-upscale INPUT OUTPUT.png [WIDTHxHEIGHT] [general|anime]"
+              echo "Default: 3840x2160, general model. Center crops without stretching."
+            }
+            fail() {
+              printf '%s\n' "$*" >&2
+              exit 1
+            }
+
+            if [[ ''${1:-} == --help ]]; then usage; exit 0; fi
+            if (( $# < 2 || $# > 4 )); then usage >&2; exit 2; fi
+            input=$1
+            output=$2
+            size=''${3:-3840x2160}
+            case ''${4:-general} in
+              general) model=realesrgan-x4plus ;;
+              anime) model=realesrgan-x4plus-anime ;;
+              *) fail "Model must be general or anime." ;;
+            esac
+
+            [[ -f "$input" && -r "$input" ]] || fail "Input must be a readable image file: $input"
+            [[ "$output" == *.png ]] || fail "Output must end in .png."
+            [[ ! -e "$output" && ! -L "$output" ]] || fail "Output already exists: $output"
+            [[ "$size" =~ ^[1-9][0-9]*x[1-9][0-9]*$ ]] || fail "Size must be WIDTHxHEIGHT."
+
+            outputDir=$(realpath -- "$(dirname -- "$output")")
+            work=$(mktemp -d -- "$outputDir/.image-upscale.XXXXXXXX")
+            trap 'rm -rf -- "$work"' EXIT
+
+            realesrgan-ncnn-vulkan -i "$input" -o "$work/upscaled.png" -n "$model" -s 4
+            magick "$work/upscaled.png" -filter Lanczos -resize "$size^" \
+              -gravity center -background none -extent "$size" "$work/result.png"
+            ln -T -- "$work/result.png" "$output"
+            printf 'Saved %s (%s)\n' "$output" "$size"
+          '';
+        };
 
         anymd = pkgs.writeShellApplication {
           name = "anymd";
@@ -323,6 +376,17 @@ in
                 inherit pkgs;
                 pins = opencodePluginPins;
               };
+
+              commands.upscale-image = {
+                description = "Upscale an image locally to the target resolution (4K by default)";
+                template = ''
+                  Use the shell to run `${imageUpscale}/bin/image-upscale INPUT OUTPUT.png [WIDTHxHEIGHT] [general|anime]`.
+                  Arguments: $ARGUMENTS
+
+                  If no output path is supplied, use a new PNG beside the input with an `-upscaled` suffix.
+                  Use the default 3840x2160 unless the user supplies a size. Report the saved path and dimensions.
+                '';
+              };
             };
 
             # ~/.config/opencode/AGENTS.md
@@ -371,6 +435,8 @@ in
           home.sessionVariables.OPENCODE_SERVER_PASSWORD = config.my.llm.opencodeServerPassword;
 
           home.packages = [
+            imageUpscale
+
             # Document conversion CLI, same bunx package as the anymd MCP above.
             anymd
 
