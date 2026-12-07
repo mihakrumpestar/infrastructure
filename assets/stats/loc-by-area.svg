@@ -1059,8 +1059,8 @@ z
    </g>
    <g id="patch_9">
     <path d="M 93.750937 45.136813 
-L 277.176798 45.136813 
-L 277.176798 34.731718 
+L 277.242531 45.136813 
+L 277.242531 34.731718 
 L 93.750937 34.731718 
 z
 " clip-path="url(#p21f527a588)" style="fill: #0e7490"/>
@@ -1305,8 +1305,8 @@ z
     </g>
    </g>
    <g id="text_22">
-    <!-- 5,581 -->
-    <g style="fill: #1f2328" transform="translate(281.176798 42.142274) scale(0.085 -0.085)">
+    <!-- 5,583 -->
+    <g style="fill: #1f2328" transform="translate(281.242531 42.142274) scale(0.085 -0.085)">
      <defs>
       <path id="DejaVuSans-Bold-1b" d="M 2228 2088 
 Q 1891 2088 1709 1903 
@@ -1352,7 +1352,7 @@ z
      <use xlink:href="#DejaVuSans-Bold-f" transform="translate(69.578125 0)"/>
      <use xlink:href="#DejaVuSans-Bold-18" transform="translate(107.5625 0)"/>
      <use xlink:href="#DejaVuSans-Bold-1b" transform="translate(177.140625 0)"/>
-     <use xlink:href="#DejaVuSans-Bold-14" transform="translate(246.71875 0)"/>
+     <use xlink:href="#DejaVuSans-Bold-16" transform="translate(246.71875 0)"/>
     </g>
    </g>
    <g id="text_23">

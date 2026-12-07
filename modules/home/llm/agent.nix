@@ -253,6 +253,8 @@ in
                 keenable = {
                   type = "remote";
                   url = "https://api.keenable.ai/mcp";
+                  # Keenable omits the required resultType in its tools/list response.
+                  protocol = "legacy";
                   headers."X-API-Key" = "{env:KEENABLE_API_KEY}";
                 };
                 # Public remote MCP
