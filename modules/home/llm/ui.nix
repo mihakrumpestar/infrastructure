@@ -100,7 +100,7 @@
           inputSpellcheckEnabled = true;
           showDeletionDialog = true;
           autoDeleteEnabled = false;
-          permissionDefaultMode = "safety";
+          permissionDefaultMode = "auto";
           terminalShell = "zsh";
           weekStartPreference = "monday";
           timeFormatPreference = "24h";

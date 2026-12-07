@@ -7,7 +7,12 @@ in
 {
   den.aspects.networking = {
     nixos =
-      { config, lib, ... }:
+      {
+        config,
+        lib,
+        pkgs,
+        ...
+      }:
       {
         options.my.networking.homeWifi = {
           enable = lib.mkEnableOption "Provision home wifi credentials on device";
@@ -77,6 +82,26 @@ in
           services.resolved = {
             enable = true;
             settings.Resolve.DNSStubListener = true;
+          };
+
+          # Check /etc/xhosts before mDNS and systemd-resolved. Unmatched names
+          # continue through the existing lookup order.
+          # Example:
+          # ```text
+          # api.dev.test 192.0.2.10
+          # *.dev.test 192.0.2.42
+          # ```
+          system.nssModules = [ pkgs.xhosts ];
+          system.nssDatabases.hosts = lib.mkOrder 300 [ "xhosts" ];
+
+          # Use a symlink so replacing the persistent file is visible immediately.
+          environment.persistence = lib.mkIf config.my.impermanence.enable {
+            "/persistent-root".files = [
+              {
+                file = "/etc/xhosts";
+                method = "symlink";
+              }
+            ];
           };
 
           # /etc/resolv.conf follows resolved's uplink list, not the stub.
