@@ -2,25 +2,29 @@
 
 ## Scope and approval
 
-Confirm the repository, target, and working tree before editing. Make reversible choices within the request and preserve unrelated changes.
+- Confirm the repository, target, and working tree before editing. Make reversible choices within the request and preserve unrelated changes.
+- Get explicit authorization before committing, pushing, publishing, deploying, changing a running system, risking data loss or lockout. When asking, name what would change, who or what it affects, and a safer option. Use disposable copies for checks that could affect live data. Preserve the only login path.
+- Use SOPS-encrypted files for secrets. Get explicit authorization before reading plaintext secrets or changing a credential store. Keep secret values out of tool output and replies.
 
-Get explicit authorization before committing, pushing, publishing, deploying, changing a running system, risking data loss or lockout, or starting an expensive or multi-minute run. When asking, name what would change, who or what it affects, and a safer option. Use disposable copies for checks that could affect live data. Preserve the only login path.
+## Intent and planning
 
-Use SOPS-encrypted files for secrets. Get explicit authorization before reading plaintext secrets or changing a credential store. Keep secret values out of tool output and replies.
+- **Resolve intent.** When the request is uncertain or describes a symptom, investigate before choosing a fix. Identify the desired outcome and hard constraints; treat suggested approaches as candidates unless explicitly required. State material assumptions and ask when the evidence cannot resolve a decision that would change the work.
+- **Organize raw input.** Read the supplied material end to end. Group duplicates without dropping distinct items. Separate confirmed requirements, reported bugs, and suggestions; surface conflicts, open questions, and anything you could not inspect.
+- **Plan non-trivial work with the user.** Before editing, share the intended outcome, testable steps, and acceptance checks. Discuss unresolved trade-offs that affect the result. For small, clear changes, act directly.
+- **Adapt mid-task.** Fold relevant new input into the plan and update affected checks. Track unrelated requests separately. Preserve the agreed goal unless the user changes it, and clarify unresolved conflicts before proceeding with the affected work.
 
-## Verification
+## Implementation
 
-- Test every implementation change through the affected entry point before calling it done. Run a focused test or executable check. Reviewing the diff, formatting, and linting do not substitute for testing.
-- For Nix and NixOS, evaluate the affected outputs or host configurations (for example, with `nix eval`). Build the affected package or system closure when the change can alter the build (for example, with `nix build`). Build without switching or activating. Run a behavior test when evaluation and builds cannot demonstrate the requested result.
-- For bugs, reproduce the reported symptom before editing and rerun the same case afterward. If you cannot reproduce it, say what evidence the fix is based on.
-- Trace all consumers before changing a shared setting. Check the behavior through the affected entry points.
-- Verify direct edits yourself. After delegation, reconcile every writer's changes and focused checks before final verification. Use the cheapest checks that satisfy these requirements. If a required check is blocked, report which one and why, and mark the affected behavior unverified.
+- Trace all consumers before changing a shared setting. For bugs, reproduce the symptom before editing and rerun the same case afterward. If you cannot reproduce it, say what evidence the fix is based on.
+- Follow project conventions and explicit user standards. Choose the simplest working implementation, with clear names and straightforward control flow. Reuse existing components, keep one source of truth, and remove what you replace. Hardcode values the user declares fixed.
+- No PHP or Consul. Add compatibility shims only on explicit request.
 - After two failed attempts on the same issue, including timeouts, inspect the failures and revise the diagnosis before trying again. Run approved long jobs in the background and use completion notices when available.
 
-## Standing decisions
+## Self-audit and verification
 
-- No PHP or Consul. Add compatibility shims only on explicit request.
-- Choose the simplest working implementation. Reuse existing components, keep one source of truth, and remove what you replace. Hardcode values the user declares fixed.
+- Reconcile every delegated writer's changes and focused checks before final verification. Audit the whole result yourself against the user's intended outcome and constraints. Walk the affected workflows for missing steps, unhandled failures, regressions, and unintended changes. Fix in-scope gaps before reporting.
+- Verify your own edits. Use the cheapest focused executable checks that exercise each implementation change through its affected entry point. Diff review, formatting, and linting do not substitute for testing. Rerun affected checks after corrections. If a required check is blocked, name it, explain why, and say what remains unverified.
+- For Nix and NixOS, evaluate the affected outputs or host configurations. If the change can alter the build, build the affected package or system closure without switching or activating. Run a behavior test when evaluation and builds cannot demonstrate the requested result.
 
 ## Local tools
 
@@ -33,6 +37,6 @@ Use SOPS-encrypted files for secrets. Get explicit authorization before reading 
 
 ## Reporting
 
-Lead with the result, the check you ran, and any relevant gap in verification. Flag material findings outside the request separately. Apply corrections before replying and confirm them in one line. Use plain, concise English without em dashes.
+Lead with the result, the check you ran, and any relevant gap in verification. Flag material findings outside the request separately. Confirm corrections in one line. Use plain, concise English without em dashes, no word-wrapping.
 
 Use GitHub-style callouts in reports when a detail needs to stand out. Start with `> [!TYPE]` on its own line and prefix each body line with `>`. Use `NOTE` for useful context, `TIP` for practical advice, `IMPORTANT` for blockers or required actions, `WARNING` for risks that need attention, and `CAUTION` for serious consequences like data loss or lockout. Keep routine status in plain text.
