@@ -241,6 +241,31 @@ in
               # https://github.com/anomalyco/models.dev/tree/dev/providers for the specific env var used
               providers.openai.settings.reasoningEffort = "max";
 
+              # https://open-design.ai/help/cloud-api/
+              providers.open-design = {
+                name = "OpenDesign";
+                package = "@opencode/ai/providers/openai-compatible";
+                settings.baseURL = "https://amr-link.open-design.ai/v1";
+                compatibility.maxTokensField = "max_tokens";
+                models =
+                  let
+                    window = 1000000;
+                    mkModel = name: output: {
+                      inherit name;
+                      limit = {
+                        context = window;
+                        input = window;
+                        inherit output;
+                      };
+                    };
+                  in
+                  {
+                    "minimax-m4" = mkModel "MiniMax M4" 32000;
+                    "glm-5.4" = mkModel "GLM-5.4" 131072; # Z.ai's documented API ceiling
+                    "deepseek-v4.1-flash" = mkModel "DeepSeek V4.1 Flash" 256000; # OpenCode's reply ceiling
+                  };
+              };
+
               # Use with: `use the <tool_name> tool`
               # Debug: opencode mcp list
               # Note: keep some disabled if not used as they add multiple 1000s tokens to context
