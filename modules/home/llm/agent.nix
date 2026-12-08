@@ -260,9 +260,15 @@ in
                     };
                   in
                   {
-                    "minimax-m4" = mkModel "MiniMax M4" 32000;
-                    "glm-5.4" = mkModel "GLM-5.4" 131072; # Z.ai's documented API ceiling
-                    "deepseek-v4.1-flash" = mkModel "DeepSeek V4.1 Flash" 256000; # OpenCode's reply ceiling
+                    "minimax-m4" = mkModel "MiniMax M4" 32000 // {
+                      settings.reasoningEffort = "max";
+                    };
+                    "glm-5.4" = mkModel "GLM-5.4" 131072 // {
+                      settings.reasoningEffort = "high";
+                    };
+                    "deepseek-v4.1-flash" = mkModel "DeepSeek V4.1 Flash" 256000 // {
+                      settings.reasoningEffort = "max";
+                    };
                   };
               };
 

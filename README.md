@@ -27,7 +27,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-18,826 non-blank lines, comments included and Markdown excluded.
+18,832 non-blank lines, comments included and Markdown excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -40,12 +40,12 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 | modules/den.nix  |     123 |
 | modules/hosts    |     423 |
 | modules/system   |   2,727 |
-| modules/home     |   5,607 |
+| modules/home     |   5,613 |
 | modules/users    |     252 |
-| modules (total)  |   9,132 |
+| modules (total)  |   9,138 |
 | packages (total) |   8,783 |
 | lib (total)      |     776 |
-| **Total**        |  18,826 |
+| **Total**        |  18,832 |
 
 </details>
 <!-- FAST_END -->
