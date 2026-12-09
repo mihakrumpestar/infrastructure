@@ -17,7 +17,6 @@ NixOS configuration repository for managing multiple hosts using flakes.
 | personal-workstation | Client | Lanzaboote | FIDO2 | FIDO2 | TPM | Default | Full |
 | personal-laptop | Client | Lanzaboote | FIDO2 | FIDO2 | TPM | Default | Full |
 | vm-01 | Server and VM guest | GRUB | None | Password | SSH key | Disabled | None |
-| personal-vps-02 | Server and VM guest | GRUB | None | Password | SSH key | Disabled | None |
 | kiosk | Client (kiosk) | Lanzaboote | TPM2 | Auto | TPM | Full | Kiosk only |
 
 ## Build statistics
@@ -27,7 +26,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-18,832 non-blank lines, comments included and Markdown excluded.
+18,773 non-blank lines, comments included and Markdown excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -37,15 +36,15 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 | Component        |   Lines |
 |:-----------------|--------:|
 | flake.nix        |     135 |
-| modules/den.nix  |     123 |
-| modules/hosts    |     423 |
-| modules/system   |   2,727 |
-| modules/home     |   5,613 |
+| modules/den.nix  |     119 |
+| modules/hosts    |     368 |
+| modules/system   |   2,726 |
+| modules/home     |   5,614 |
 | modules/users    |     252 |
-| modules (total)  |   9,138 |
+| modules (total)  |   9,079 |
 | packages (total) |   8,783 |
 | lib (total)      |     776 |
-| **Total**        |  18,832 |
+| **Total**        |  18,773 |
 
 </details>
 <!-- FAST_END -->
@@ -53,7 +52,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 ---
 
 <!-- HEAVY_START -->
-_Heavy tier: refreshed manually with `task generate-heavy`, budgeted under 5 minutes; package counts come from the built closures. Last measured 2026-11-19._
+_Heavy tier: refreshed manually with `task generate-heavy`, budgeted under 5 minutes; package counts come from the built closures. Last measured 2026-11-19. Charts use the rounded snapshot values for the current hosts._
 
 ### Fleet
 
@@ -64,7 +63,6 @@ One row per host, from the built system and home profiles.
 | kiosk                      | plasma    |           11.01 |         1,437 |         519 |         98 |         2 |
 | mihakrumpestar-work-laptop | plasma    |           38.43 |         6,527 |       5,588 |        107 |         3 |
 | personal-laptop            | plasma    |           38.16 |         6,520 |       5,588 |        106 |         3 |
-| personal-vps-02            | n/a       |            4.09 |           676 |         n/a |         74 |         2 |
 | personal-workstation       | plasma    |           39.16 |         6,578 |       5,591 |        106 |         4 |
 | vm-01                      | n/a       |            3.69 |           650 |         n/a |         71 |         2 |
 
@@ -72,7 +70,7 @@ One row per host, from the built system and home profiles.
 
 ![Package counts chart: system and home package counts per host, from the built closures](assets/stats/package-counts.svg)
 
-Union closure 39.76 GiB; summing the hosts separately gives 134.56 GiB, so 70% is shared.
+Fleet-wide closure savings require a fresh measurement.
 
 ### Closure reuse
 
@@ -83,14 +81,13 @@ Share of each row host's closure that also appears in the column host's closure.
 <details>
 <summary>Reuse matrix</summary>
 
-| Host                       |   kiosk |   mihakrumpestar-work-laptop |   personal-laptop |   personal-vps-02 |   personal-workstation |   vm-01 |
-|:---------------------------|--------:|-----------------------------:|------------------:|------------------:|-----------------------:|--------:|
-| kiosk                      |         |                          94% |               95% |               47% |                    94% |     46% |
-| mihakrumpestar-work-laptop |     23% |                              |               99% |               11% |                    99% |     11% |
-| personal-laptop            |     23% |                          99% |                   |               11% |                   100% |     11% |
-| personal-vps-02            |     88% |                          90% |               90% |                   |                    89% |     94% |
-| personal-workstation       |     22% |                          99% |               99% |               11% |                        |     11% |
-| vm-01                      |     90% |                          90% |               90% |               97% |                    90% |         |
+| Host                       |   kiosk |   mihakrumpestar-work-laptop |   personal-laptop |   personal-workstation |   vm-01 |
+|:---------------------------|--------:|-----------------------------:|------------------:|-----------------------:|--------:|
+| kiosk                      |         |                          94% |               95% |                    94% |     46% |
+| mihakrumpestar-work-laptop |     23% |                              |               99% |                    99% |     11% |
+| personal-laptop            |     23% |                          99% |                   |                   100% |     11% |
+| personal-workstation       |     22% |                          99% |               99% |                        |     11% |
+| vm-01                      |     90% |                          90% |               90% |                    90% |         |
 
 </details>
 <!-- HEAVY_END -->
@@ -232,8 +229,6 @@ flowchart LR
         host_mihakrumpestar_work_laptop_hardware["hardware"]:::config
         host_personal_laptop["personal-laptop"]:::hosts
         host_personal_laptop_hardware["hardware"]:::config
-        host_personal_vps_02["personal-vps-02"]:::hosts
-        host_personal_vps_02_hardware["hardware"]:::config
         host_personal_workstation["personal-workstation"]:::hosts
         host_personal_workstation_hardware["hardware"]:::config
         host_vm_01["vm-01"]:::hosts
@@ -250,7 +245,6 @@ flowchart LR
     den --> host_kiosk
     den --> host_mihakrumpestar_work_laptop
     den --> host_personal_laptop
-    den --> host_personal_vps_02
     den --> host_personal_workstation
     den --> host_vm_01
     den --> sys_core
@@ -286,10 +280,6 @@ flowchart LR
     host_personal_laptop --> opt_podman
     host_personal_laptop --> opt_virtualization
     host_personal_laptop --> type_client
-    host_personal_vps_02 --> host_personal_vps_02_hardware
-    host_personal_vps_02 --> opt_nomad
-    host_personal_vps_02 --> type_server
-    host_personal_vps_02 --> type_vm_guest
     host_personal_workstation --> home_backup
     host_personal_workstation --> home_dead_mens_switch
     host_personal_workstation --> host_personal_workstation_hardware

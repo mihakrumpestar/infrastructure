@@ -81,8 +81,8 @@ let
   opencodePluginPins = {
     # Safety gate: blocks destructive commands and secret access
     cc-safety-net = {
-      version = "2.9.1";
-      hash = "sha256-WugtoTTmeyxEVbpmWQwr/wDcgExc0Zm6wekg0v9jcfs=";
+      version = "2.9.2";
+      hash = "sha256-WpbaM7pqTiGrYOJo5TG/0ZZzcCqwXEveFQqyWpib9u0=";
     };
 
     # 7-agent orchestration suite (orchestrator, council, etc.)

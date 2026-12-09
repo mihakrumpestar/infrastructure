@@ -11,9 +11,9 @@ tasks:
       - statix check
 
   deploy:
-    desc: Deploy the fleet with panix (panix.deploy.yml). Add "-- --dry-run" to preview.
+    desc: Deploy the fleet with panix (panix.nix). Add "-- --dry-run" to preview.
     cmds:
-      - nix run github:mihakrumpestar/panix -- deploy -c panix.deploy.yml {{.CLI_ARGS}}
+      - nix run github:mihakrumpestar/panix -- deploy -c panix.nix {{.CLI_ARGS}}
 
   update:
     desc: Update everything

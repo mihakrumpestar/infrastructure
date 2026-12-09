@@ -29,11 +29,6 @@
       users.admin = { };
     };
 
-    personal-vps-02 = {
-      includes = [ den.aspects.personal-vps-02 ];
-      users.admin = { };
-    };
-
     kiosk = {
       includes = [ den.aspects.kiosk ];
       users.public-user.classes = [ "homeManager" ];

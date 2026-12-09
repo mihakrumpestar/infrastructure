@@ -20,6 +20,12 @@
 - No PHP or Consul. Add compatibility shims only on explicit request.
 - After two failed attempts on the same issue, including timeouts, inspect the failures and revise the diagnosis before trying again. Run approved long jobs in the background and use completion notices when available.
 
+## Documentation lookup
+
+1. **Check the installed CLI first.** Confirm its version, then use subcommand `--help` or the local man page for flags and defaults.
+2. **Read official, version-matched docs.** Check the project's pinned version. Use a dedicated docs tool or fetch the official page or tagged source directly. If you need to find it, search with Keenable, then verify the answer at the source.
+3. **Reserve Context7 for gaps.** Use Context7 only when the earlier steps don't answer the question.
+
 ## Self-audit and verification
 
 - Reconcile every delegated writer's changes and focused checks before final verification. Audit the whole result yourself against the user's intended outcome and constraints. Walk the affected workflows for missing steps, unhandled failures, regressions, and unintended changes. Fix in-scope gaps before reporting.
