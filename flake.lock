@@ -391,11 +391,11 @@
     "infrastructure-secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1796811744,
-        "narHash": "sha256-FRisXw5+nAtZPN+UAy3cbPT8aLeSWW+BKD9AGvxDEk0=",
+        "lastModified": 1796970641,
+        "narHash": "sha256-AVKjjlJQ+JooUcifMkoBf80bjCelr5Q8Hiadm6IhqNQ=",
         "ref": "main",
-        "rev": "ef7013ae00a98a731244c76fbdae844fca508e01",
-        "revCount": 106,
+        "rev": "960e5aca6523d3fc8b12be065154f2d6c169063d",
+        "revCount": 113,
         "type": "git",
         "url": "ssh://git@github-personal/mihakrumpestar/infrastructure-secrets.git"
       },
