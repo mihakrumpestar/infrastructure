@@ -86,6 +86,7 @@
           qbittorrent-enhanced
           remmina
           moonlight-qt
+          usbview
           #rustdesk # Always has to be compiled
 
           # Printer and scanner

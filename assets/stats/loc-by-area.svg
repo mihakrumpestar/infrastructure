@@ -1059,8 +1059,8 @@ z
    </g>
    <g id="patch_9">
     <path d="M 93.750937 45.136813 
-L 278.26138 45.136813 
-L 278.26138 34.731718 
+L 278.294247 45.136813 
+L 278.294247 34.731718 
 L 93.750937 34.731718 
 z
 " clip-path="url(#p21f527a588)" style="fill: #0e7490"/>
@@ -1357,34 +1357,13 @@ z
     </g>
    </g>
    <g id="text_22">
-    <!-- 5,614 -->
-    <g style="fill: #1f2328" transform="translate(282.26138 42.142274) scale(0.085 -0.085)">
-     <defs>
-      <path id="DejaVuSans-Bold-17" d="M 2356 3675 
-L 1038 1722 
-L 2356 1722 
-L 2356 3675 
-z
-M 2156 4666 
-L 3494 4666 
-L 3494 1722 
-L 4159 1722 
-L 4159 850 
-L 3494 850 
-L 3494 0 
-L 2356 0 
-L 2356 850 
-L 288 850 
-L 288 1881 
-L 2156 4666 
-z
-" transform="scale(0.015625)"/>
-     </defs>
+    <!-- 5,615 -->
+    <g style="fill: #1f2328" transform="translate(282.294247 42.142274) scale(0.085 -0.085)">
      <use xlink:href="#DejaVuSans-Bold-18"/>
      <use xlink:href="#DejaVuSans-Bold-f" transform="translate(69.578125 0)"/>
      <use xlink:href="#DejaVuSans-Bold-19" transform="translate(107.5625 0)"/>
      <use xlink:href="#DejaVuSans-Bold-14" transform="translate(177.140625 0)"/>
-     <use xlink:href="#DejaVuSans-Bold-17" transform="translate(246.71875 0)"/>
+     <use xlink:href="#DejaVuSans-Bold-18" transform="translate(246.71875 0)"/>
     </g>
    </g>
    <g id="text_23">
