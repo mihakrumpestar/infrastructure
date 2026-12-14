@@ -1,11 +1,12 @@
-{ ... }:
+{ inputs, ... }:
 {
   home.ssh = {
     homeManager =
       { ... }:
       {
-        # Base SSH client config only. Host blocks are generated from
-        # KeePassXC by ssh-config-gen (see programs.ssh-config-gen).
+        # Host aliases, agent identities and the corresponding Git profiles
+        imports = [ "${inputs.infrastructure-secrets}/ssh" ];
+
         programs.ssh = {
           enable = true;
           enableDefaultConfig = false;
@@ -24,9 +25,7 @@
             };
 
             "*" = {
-              # Only offer the identities declared for a host. Hosts without a
-              # generated IdentityFile (i.e. not in KeePassXC) are offered no
-              # keys at all and fall back to password/keyboard-interactive.
+              # Don't offer unrelated keys from the agent.
               IdentitiesOnly = true;
               ForwardAgent = false;
               AddKeysToAgent = "no";

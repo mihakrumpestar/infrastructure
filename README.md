@@ -26,7 +26,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-18,787 non-blank lines, comments included and Markdown excluded.
+11,345 non-blank lines, comments included and Markdown excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -35,16 +35,16 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 | Component        |   Lines |
 |:-----------------|--------:|
-| flake.nix        |     135 |
-| modules/den.nix  |     119 |
+| flake.nix        |     131 |
+| modules/den.nix  |     116 |
 | modules/hosts    |     368 |
 | modules/system   |   2,726 |
-| modules/home     |   5,628 |
-| modules/users    |     252 |
-| modules (total)  |   9,093 |
-| packages (total) |   8,783 |
+| modules/home     |   5,624 |
+| modules/users    |     232 |
+| modules (total)  |   9,066 |
+| packages (total) |   1,372 |
 | lib (total)      |     776 |
-| **Total**        |  18,787 |
+| **Total**        |  11,345 |
 
 </details>
 <!-- FAST_END -->
@@ -153,7 +153,6 @@ flowchart LR
         input_uiautomator2["uiautomator2"]:::input
         local_consul_cni["./packages/consul-cni"]:::local
         local_github_desktop["./packages/github-desktop"]:::local
-        local_keepass_config_gen["./packages/keepass-config-gen"]:::local
         local_mutable_file["./lib/mutable-file"]:::local
         local_netbird_manage["./packages/netbird-manage"]:::local
         local_opencode_plugins["./lib/opencode-plugins"]:::local
@@ -316,7 +315,6 @@ flowchart LR
     input_uiautomator2 --> flake
     local_consul_cni --> flake
     local_github_desktop --> flake
-    local_keepass_config_gen --> flake
     local_mutable_file --> flake
     local_netbird_manage --> flake
     local_opencode_plugins --> flake

@@ -104,11 +104,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    keepass-config-gen = {
-      url = "./packages/keepass-config-gen";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # Admin CLI for the NetBird management API
     netbird-manage = {
       url = "./packages/netbird-manage";

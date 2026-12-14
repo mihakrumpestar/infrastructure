@@ -5,7 +5,6 @@
 }:
 let
   data = (import "${inputs.infrastructure-secrets}/secrets/data.nix").root;
-  keepassDatabase = "~/Documents/digital-identity/KeePass.kdbx";
 in
 {
   den.aspects.krumpy-miha = {
@@ -26,27 +25,6 @@ in
       home.scripts
     ];
 
-    homeManager = _: {
-      programs.ssh-config-gen = {
-        enable = true;
-        database = keepassDatabase;
-        yubikey = "1";
-        noPassword = true;
-        git.enable = true;
-      };
-
-      programs.remmina-config-gen = {
-        enable = true;
-        database = keepassDatabase;
-        yubikey = "1";
-        noPassword = true;
-      };
-
-      # gh reads account metadata from ~/.config/gh/hosts.yml and the token from
-      # the Secret Service. KeePassXC publishes both, so accounts follow the
-      # database across machines instead of being re-authenticated per host.
-      programs.gh-config-gen.enable = true;
-    };
     nixos =
       {
         config,

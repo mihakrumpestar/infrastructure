@@ -391,11 +391,11 @@
     "infrastructure-secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1796970641,
-        "narHash": "sha256-AVKjjlJQ+JooUcifMkoBf80bjCelr5Q8Hiadm6IhqNQ=",
+        "lastModified": 1797283888,
+        "narHash": "sha256-21z7Cmm86uNdNCi8xfqWGdgtGe2Zz/LsSQO2SW4ZsdY=",
         "ref": "main",
-        "rev": "960e5aca6523d3fc8b12be065154f2d6c169063d",
-        "revCount": 113,
+        "rev": "9d1973b0af52726d0c3f5cd959ae943ac2615de2",
+        "revCount": 114,
         "type": "git",
         "url": "ssh://git@github-personal/mihakrumpestar/infrastructure-secrets.git"
       },
@@ -404,22 +404,6 @@
         "type": "git",
         "url": "ssh://git@github-personal/mihakrumpestar/infrastructure-secrets.git"
       }
-    },
-    "keepass-config-gen": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "path": "./packages/keepass-config-gen",
-        "type": "path"
-      },
-      "original": {
-        "path": "./packages/keepass-config-gen",
-        "type": "path"
-      },
-      "parent": []
     },
     "lanzaboote": {
       "inputs": {
@@ -836,7 +820,6 @@
         "impermanence": "impermanence",
         "import-tree": "import-tree",
         "infrastructure-secrets": "infrastructure-secrets",
-        "keepass-config-gen": "keepass-config-gen",
         "lanzaboote": "lanzaboote",
         "mattpocock-skills": "mattpocock-skills",
         "multiverse": "multiverse",

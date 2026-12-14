@@ -4,16 +4,14 @@
     homeManager =
       { pkgs, ... }:
       {
-        # Per-identity git configs (~/.config/git/keepass-identities/*) and the SSH
-        # signing trust file are generated from KeePassXC by
-        # programs.ssh-config-gen. A repo whose remote uses an identity's SSH
-        # alias (git@<alias>:owner/repo.git) picks up that identity automatically.
-
         # Bare filter commands below invoke git-lfs via PATH; keep it installed
         # (lfs.enable = false no longer installs it into the user profile)
         home.packages = [ pkgs.git-lfs ];
         programs.git = {
           enable = true;
+          # The private SSH module selects the identity by remote URL and
+          # supplies the signing key and allowed signers from the same account.
+          signing.format = "ssh";
 
           # Disabled: HM's default writes absolute /nix/store paths, which
           # git-lfs's own `install` validation rejects by strict equality

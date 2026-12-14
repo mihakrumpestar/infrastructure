@@ -144,8 +144,7 @@
           # Git
           git
           git-filter-repo
-          # Accounts and tokens come from KeePassXC via the Secret Service;
-          # gh-config-gen keeps ~/.config/gh/hosts.yml in sync with them
+          # Conf in ~/.config/gh/hosts.yml
           # gh auth status
           # gh auth login
           github-cli
