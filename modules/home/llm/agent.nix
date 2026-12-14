@@ -111,6 +111,8 @@ in
       }:
       let
         opencodeSkillsTree = "${config.xdg.configHome}/opencode/skills/**";
+        defaultModel = "openai/gpt-6.3-astra";
+        defaultVariant = "high";
 
         imageUpscale = pkgs.writeShellApplication {
           name = "image-upscale";
@@ -224,14 +226,16 @@ in
             settings = {
               update = "disable";
               default_agent = "orchestrator";
-              model = "openai/gpt-6.2-sol";
+              model = defaultModel;
+              # OpenChamber also uses the title agent for background text generation.
+              agents.title.model = "${defaultModel}#${defaultVariant}";
               websearch = false; # Using our own via MCP
 
               # Compact at 50% of the active model's usable input window.
               compaction = {
                 auto = true;
                 keep.tokens = 24000; # Summary + this many tokens from before
-                buffer = "50%";
+                buffer = "20%"; # This is: 100% - buffer = compact treshold
               };
 
               # Provider configuration
@@ -239,7 +243,8 @@ in
               # Models reference: https://models.dev/api.json
               # When looking to add a provider using the env, check the toml config in
               # https://github.com/anomalyco/models.dev/tree/dev/providers for the specific env var used
-              providers.openai.settings.reasoningEffort = "max";
+              # OpenCode drops the variant from the root model selector.
+              providers.openai.settings.reasoningEffort = defaultVariant;
 
               # https://open-design.ai/help/cloud-api/
               providers.open-design = {
@@ -530,10 +535,12 @@ in
                   "presets": {
                     "gateway": {
                       "orchestrator": {
+                        "model": "${defaultModel}",
+                        "variant": "${defaultVariant}",
                         "skills": ["*"],
                         "mcps": ["*"]
                       },
-                      // Subagents follow the primary session model
+                      // Subagents follow the primary session's model and variant.
                       "explorer": {
                         "inheritModelFrom": "session",
                         "skills": ["*"],
@@ -566,15 +573,18 @@ in
                     "presets": {
                       "default": {
                         "alpha": {
-                          "model": "openai/gpt-6.2-sol",
+                          "model": "${defaultModel}",
+                          "variant": "${defaultVariant}",
                           "prompt": "Focus on correctness, bugs, and edge cases."
                         },
                         "beta": {
-                          "model": "openai/gpt-6.2-sol",
+                          "model": "${defaultModel}",
+                          "variant": "${defaultVariant}",
                           "prompt": "Focus on security, input validation, and data exposure."
                         },
                         "gamma": {
-                          "model": "openai/gpt-6.2-sol",
+                          "model": "${defaultModel}",
+                          "variant": "${defaultVariant}",
                           "prompt": "Focus on performance, maintainability, and design."
                         }
                       }

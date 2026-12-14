@@ -3,13 +3,13 @@ let
 
   encryptedMachine = hooks: {
     bootstrap = {
-      disk_encryption_keys = [
+      diskEncryptionKeys = [
         {
-          local_path = keyPath;
-          remote_path = keyPath;
+          localPath = keyPath;
+          remotePath = keyPath;
         }
       ];
-      post_bootstrap_hooks = hooks;
+      postBootstrapHooks = hooks;
     };
   };
 
@@ -20,7 +20,7 @@ in
 {
   flags = {
     timeout = "5500s";
-    local_machine_hostname = "tmp";
+    localMachineHostname = "tmp";
   };
 
   fleet.infrastructure = {

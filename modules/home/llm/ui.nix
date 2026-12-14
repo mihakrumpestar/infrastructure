@@ -10,6 +10,7 @@
       }:
       let
         cfg = config.my.llm;
+        opencode = config.programs.opencode.settings;
         host = cfg.opencodeServerHost;
         urlHost = if lib.hasInfix ":" host then "[${host}]" else host;
         opencodeUrl = "http://${urlHost}:${toString cfg.opencodeServerPort}";
@@ -66,8 +67,10 @@
           darkThemeId = "github-dark";
           lightThemeId = "github-light";
 
-          defaultModel = config.programs.opencode.settings.model;
-          defaultAgent = config.programs.opencode.settings.default_agent;
+          defaultModel = opencode.model;
+          defaultVariant = opencode.providers.openai.settings.reasoningEffort;
+          defaultAgent = opencode.default_agent;
+          smallModelUseDefault = true; # Follow OpenCode's title agent.
           defaultFileViewerPreview = false;
           desktopMinimizeToTrayEnabled = true;
 
