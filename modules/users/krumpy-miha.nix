@@ -33,6 +33,9 @@ in
         ...
       }:
       {
+        # Run ARM build steps for ARM images on x86-64.
+        boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+
         users.users."krumpy-miha" = {
           isNormalUser = true;
           linger = true; # Make sure user services are started on boot
