@@ -10,6 +10,10 @@
       }:
       let
         inherit (import ./_policies.nix { inherit lib; }) mkBrowserPolicies commonBrowserSettings;
+
+        resetSource = ./microsoft-cookie-reset;
+        resetManifest = lib.importJSON (resetSource + "/manifest.json");
+        resetId = resetManifest.browser_specific_settings.gecko.id;
       in
       {
         home.packages = with pkgs; [
@@ -27,6 +31,15 @@
 
         programs.librewolf = {
           enable = true;
+          # Nixpkgs LibreWolf supports distro add-ons in the read-only application
+          # directory. Profile installs still require Mozilla signatures.
+          package = pkgs.librewolf.overrideAttrs (old: {
+            buildCommand = old.buildCommand + ''
+              mkdir -p "$out/lib/librewolf/browser/extensions"
+              cd ${resetSource}
+              ${pkgs.zip}/bin/zip -Xq "$out/lib/librewolf/browser/extensions/${resetId}.xpi" *
+            '';
+          });
           profiles = {
             default = {
               id = 0;
@@ -34,6 +47,8 @@
               settings = commonBrowserSettings // {
 
                 "browser.startup.page" = 3; # 0=blank, 1=home, 2=last visited page, 3=resume previous session
+                # Discover bundled add-on changes even when the browser build ID is unchanged.
+                "extensions.startupScanScopes" = 4; # SCOPE_APPLICATION
 
               };
               #extraConfig = builtins.readFile "${pkgs.arkenfox-userjs}/user.js"; # TODO: this currently overrides our settings above as it applies it later
@@ -143,10 +158,7 @@
                 ) extensions;
               in
               {
-                ExtensionSettings = {
-                  # Manual sources
-                }
-                // mappedExtensions;
+                ExtensionSettings = mappedExtensions;
 
                 "3rdparty".Extensions = {
                   "uBlock0@raymondhill.net".adminSettings = lib.importJSON ./ublock-origin.json;

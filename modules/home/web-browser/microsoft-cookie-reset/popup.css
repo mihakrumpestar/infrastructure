@@ -1,0 +1,92 @@
+:root {
+  color-scheme: light dark;
+  --surface: light-dark(#f0f0f4, #42414d);
+  --danger: light-dark(#b50024, #ff9aa2);
+}
+
+body {
+  margin: 0;
+  width: 26em;
+  background: Canvas;
+  color: CanvasText;
+  font: menu;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+main {
+  padding: 16px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.25em;
+}
+
+p {
+  margin: 0.75em 0 0;
+}
+
+#container,
+#status {
+  font-weight: 600;
+}
+
+#warning {
+  border-inline-start: 3px solid var(--danger);
+  padding-inline-start: 10px;
+}
+
+#domains {
+  max-height: 10em;
+  overflow: auto;
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  list-style: none;
+  background: var(--surface);
+  border-radius: 4px;
+  font: 0.95em/1.65 ui-monospace, monospace;
+}
+
+#domains:empty {
+  display: none;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+button {
+  font: inherit;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--surface);
+  color: CanvasText;
+}
+
+#clear {
+  font-weight: 600;
+}
+
+#clear:enabled {
+  background: var(--danger);
+  color: light-dark(white, #24000a);
+}
+
+button:disabled {
+  color: GrayText;
+}
+
+button:enabled:hover {
+  border-color: currentColor;
+}
+
+:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}

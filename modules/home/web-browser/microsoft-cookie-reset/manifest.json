@@ -1,0 +1,48 @@
+{
+  "manifest_version": 2,
+  "name": "Microsoft Site Reset",
+  "version": "2.0.0",
+  "description": "Review and clear Microsoft 365 cookies and site storage in the active Firefox container.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "microsoft-site-reset@infrastructure.mihakrumpestar.local",
+      "strict_min_version": "146.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
+  "browser_action": {
+    "default_area": "navbar",
+    "default_title": "Review Microsoft site data in this container",
+    "default_popup": "popup.html",
+    "default_icon": "reset.svg"
+  },
+  "icons": { "48": "reset.svg", "96": "reset.svg" },
+  "incognito": "not_allowed",
+  "permissions": [
+    "browsingData",
+    "contextualIdentities",
+    "cookies",
+    "*://*.cloud.microsoft/*",
+    "*://*.microsoft.com/*",
+    "*://*.microsoftonline.com/*",
+    "*://*.microsoftonline-p.com/*",
+    "*://*.microsoft365.com/*",
+    "*://*.autologon.microsoftazuread-sso.com/*",
+    "*://*.office.com/*",
+    "*://*.office.net/*",
+    "*://*.office365.com/*",
+    "*://*.outlook.com/*",
+    "*://*.live.com/*",
+    "*://*.m365.com/*",
+    "*://*.sharepoint.com/*",
+    "*://*.onedrive.com/*",
+    "*://*.msauth.net/*",
+    "*://*.msauthimages.net/*",
+    "*://*.msftauth.net/*",
+    "*://*.msftauthimages.net/*",
+    "*://*.msidentity.com/*",
+    "*://*.msftidentity.com/*",
+    "*://*.login.windows.net/*"
+  ],
+  "content_security_policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'"
+}
