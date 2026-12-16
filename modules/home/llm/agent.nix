@@ -231,7 +231,6 @@ in
               agents.title.model = "${defaultModel}#${defaultVariant}";
               websearch = false; # Using our own via MCP
 
-              # Compact at 50% of the active model's usable input window.
               compaction = {
                 auto = true;
                 keep.tokens = 24000; # Summary + this many tokens from before
