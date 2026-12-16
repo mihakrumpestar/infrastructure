@@ -157,8 +157,6 @@
           # cf auth list
           cf-keyring
 
-          netbird-manage
-
           scc
           devbox
         ];

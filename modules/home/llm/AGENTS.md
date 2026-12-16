@@ -41,8 +41,10 @@
 - **Image upscaling:** Run `image-upscale INPUT OUTPUT.png [WIDTHxHEIGHT]` (also `/upscale-image` in OpenCode). It runs locally, center-crops without stretching, and defaults to `3840x2160`. For generated wallpapers, request the closest supported aspect ratio (`1672x941` for 16:9).
 - Keep scratch files under `/tmp/opencode` and clean up your own files before reporting.
 
-## Reporting
+## Reporting and writing
 
-Lead with the result, the check you ran, and any relevant gap in verification. Flag material findings outside the request separately. Confirm corrections in one line. Use plain, concise English without em dashes, no word-wrapping.
+Lead with the answer or result. For changes, state what you verified and what remains unverified. Confirm simple corrections in one line. Flag material findings outside the request separately.
+
+Use plain, concise English without em dashes or hard line breaks within paragraphs. Skip preambles, repetition, and routine narration. Keep technical details, reasons, caveats, and next steps that affect what the user should decide or do.
 
 Use GitHub-style callouts in reports when a detail needs to stand out. Start with `> [!TYPE]` on its own line and prefix each body line with `>`. Use `NOTE` for useful context, `TIP` for practical advice, `IMPORTANT` for blockers or required actions, `WARNING` for risks that need attention, and `CAUTION` for serious consequences like data loss or lockout. Keep routine status in plain text.

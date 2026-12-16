@@ -299,12 +299,21 @@ in
                 };
 
                 # X/Twitter reads: search, profiles, timelines, lists, communities.
-                # The hosted MCP is OAuth-only (no static key), so it bypasses the
-                # gateway and keeps its tokens in the OpenCode auth store.
-                # One-time setup: `opencode mcp auth tweetapi`
                 tweetapi = {
                   type = "remote";
                   url = "https://mcp.tweetapi.com/mcp";
+                };
+
+                # Sign in through /mcps and select the API.SH team.
+                apish = {
+                  type = "remote";
+                  url = "https://mcp.api.sh/mcp";
+                };
+
+                # NetBird Cloud management. Choose read-only or write access in /mcps at sign-in.
+                netbird = {
+                  type = "remote";
+                  url = "https://api.netbird.io/api/mcp";
                 };
 
                 # Local MCPs

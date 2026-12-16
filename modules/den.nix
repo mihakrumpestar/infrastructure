@@ -72,7 +72,7 @@
             inputs.nix-vscode-extensions.overlays.default
             inputs.obsidian-extensions.overlays.default
             (_: prev: {
-              consul-cni = inputs.consul-cni.packages.${prev.stdenv.hostPlatform.system}.default;
+              #consul-cni = inputs.consul-cni.packages.${prev.stdenv.hostPlatform.system}.default;
               github-desktop = inputs.github-desktop.packages.${prev.stdenv.hostPlatform.system}.default;
               # The weekly nixpkgs input predates cf; multiverse's store-path
               # index serves the Hydra-built package without evaluating nixpkgs.
@@ -83,13 +83,6 @@
               # same version substitutes, so serve that instead of evaluating.
               activitywatch =
                 inputs.multiverse.legacyPackages.${prev.stdenv.hostPlatform.system}.fast.latest.activitywatch;
-              # Fleet tooling from the nomadx pin: the agent package and the
-              # CLI, available everywhere as pkgs.nomad / pkgs.nomadx.
-              nomad = inputs.nomadx.packages.${prev.stdenv.hostPlatform.system}.nomad;
-              nomadx = inputs.nomadx.packages.${prev.stdenv.hostPlatform.system}.nomadx;
-              # Admin CLI for the NetBird management API. Distinct from
-              # pkgs.netbird, which is the client daemon/agent.
-              netbird-manage = inputs.netbird-manage.packages.${prev.stdenv.hostPlatform.system}.default;
             })
           ];
 

@@ -26,7 +26,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-11,613 non-blank lines, comments included and Markdown excluded.
+10,903 non-blank lines, comments included and Markdown excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -35,16 +35,16 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 | Component        |   Lines |
 |:-----------------|--------:|
-| flake.nix        |     131 |
-| modules/den.nix  |     116 |
+| flake.nix        |     120 |
+| modules/den.nix  |     109 |
 | modules/hosts    |     368 |
 | modules/system   |   2,694 |
-| modules/home     |   5,922 |
+| modules/home     |   5,928 |
 | modules/users    |     234 |
-| modules (total)  |   9,334 |
-| packages (total) |   1,372 |
+| modules (total)  |   9,333 |
+| packages (total) |     674 |
 | lib (total)      |     776 |
-| **Total**        |  11,613 |
+| **Total**        |  10,903 |
 
 </details>
 <!-- FAST_END -->
@@ -142,7 +142,6 @@ flowchart LR
         input_nix_index_database["nix-index-database"]:::input
         input_nix_vscode_extensions["nix-vscode-extensions"]:::input
         input_nixpkgs["nixpkgs"]:::input
-        input_nomadx["nomadx"]:::input
         input_nur["nur"]:::input
         input_obsidian_extensions["obsidian-extensions"]:::input
         input_openchamber["openchamber"]:::input
@@ -151,10 +150,7 @@ flowchart LR
         input_sops_nix["sops-nix"]:::input
         input_stylix["stylix"]:::input
         input_uiautomator2["uiautomator2"]:::input
-        local_consul_cni["./packages/consul-cni"]:::local
-        local_github_desktop["./packages/github-desktop"]:::local
         local_mutable_file["./lib/mutable-file"]:::local
-        local_netbird_manage["./packages/netbird-manage"]:::local
         local_opencode_plugins["./lib/opencode-plugins"]:::local
         local_virtualhere["./packages/virtualhere"]:::local
     end
@@ -304,7 +300,6 @@ flowchart LR
     input_nix_index_database --> flake
     input_nix_vscode_extensions --> flake
     input_nixpkgs --> flake
-    input_nomadx --> flake
     input_nur --> flake
     input_obsidian_extensions --> flake
     input_openchamber --> flake
@@ -313,10 +308,7 @@ flowchart LR
     input_sops_nix --> flake
     input_stylix --> flake
     input_uiautomator2 --> flake
-    local_consul_cni --> flake
-    local_github_desktop --> flake
     local_mutable_file --> flake
-    local_netbird_manage --> flake
     local_opencode_plugins --> flake
     local_virtualhere --> flake
     opt_docker --> opt_container_runtime

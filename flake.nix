@@ -76,21 +76,14 @@
     # Keep its own nixpkgs
     openchamber.url = "github:openchamber/openchamber";
 
-    # Fleet tooling: pins the Nomad package used by the agents and the
-    # job schema consumed by the nomadx CLI.
-    nomadx = {
-      url = "git+ssh://git@github-personal/mihakrumpestar/nomadx.git?ref=main";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # Local
 
-    consul-cni.url = "./packages/consul-cni";
+    #consul-cni.url = "./packages/consul-cni";
 
-    github-desktop = {
-      url = "./packages/github-desktop";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    #github-desktop = {
+    #  url = "./packages/github-desktop";
+    #  inputs.nixpkgs.follows = "nixpkgs";
+    #};
 
     mutable-file.url = "./lib/mutable-file";
 
@@ -101,12 +94,6 @@
 
     virtualhere = {
       url = "./packages/virtualhere";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # Admin CLI for the NetBird management API
-    netbird-manage = {
-      url = "./packages/netbird-manage";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

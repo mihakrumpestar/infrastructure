@@ -124,20 +124,6 @@
         "type": "github"
       }
     },
-    "consul-cni": {
-      "inputs": {
-        "nixpkgs": "nixpkgs"
-      },
-      "locked": {
-        "path": "./packages/consul-cni",
-        "type": "path"
-      },
-      "original": {
-        "path": "./packages/consul-cni",
-        "type": "path"
-      },
-      "parent": []
-    },
     "crane": {
       "locked": {
         "lastModified": 1793836618,
@@ -300,22 +286,6 @@
         "type": "github"
       }
     },
-    "github-desktop": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "path": "./packages/github-desktop",
-        "type": "path"
-      },
-      "original": {
-        "path": "./packages/github-desktop",
-        "type": "path"
-      },
-      "parent": []
-    },
     "gnome-shell": {
       "flake": false,
       "locked": {
@@ -337,7 +307,7 @@
     },
     "home-manager": {
       "inputs": {
-        "nixpkgs": "nixpkgs_2"
+        "nixpkgs": "nixpkgs"
       },
       "locked": {
         "lastModified": 1796790674,
@@ -461,7 +431,7 @@
     },
     "mutable-file": {
       "inputs": {
-        "nixpkgs": "nixpkgs_3"
+        "nixpkgs": "nixpkgs_2"
       },
       "locked": {
         "path": "./lib/mutable-file",
@@ -469,22 +439,6 @@
       },
       "original": {
         "path": "./lib/mutable-file",
-        "type": "path"
-      },
-      "parent": []
-    },
-    "netbird-manage": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "path": "./packages/netbird-manage",
-        "type": "path"
-      },
-      "original": {
-        "path": "./packages/netbird-manage",
         "type": "path"
       },
       "parent": []
@@ -531,22 +485,6 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796541329,
-        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "nixos-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "nixpkgs_2": {
-      "locked": {
         "lastModified": 1796090349,
         "narHash": "sha256-Nk+eBvdls+yiU9jMbA5oNgWcqnMhd3heBx+e1hha4UI=",
         "rev": "478c8314389ef60a6286b825d8ab363ab62f73bd",
@@ -558,7 +496,7 @@
         "url": "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst"
       }
     },
-    "nixpkgs_3": {
+    "nixpkgs_2": {
       "locked": {
         "lastModified": 1796541329,
         "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
@@ -574,7 +512,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_4": {
+    "nixpkgs_3": {
       "locked": {
         "lastModified": 1795911899,
         "narHash": "sha256-OKvZpNQnLc24N/vuklyiHDYmFT4ZQRb5b3Rovh1/Hkg=",
@@ -588,7 +526,7 @@
         "url": "https://flakehub.com/f/DeterminateSystems/nixpkgs-weekly/0.1"
       }
     },
-    "nixpkgs_5": {
+    "nixpkgs_4": {
       "locked": {
         "lastModified": 1794042290,
         "narHash": "sha256-ziZn2PvCJE5JEEpqTdxXwJpPB+L3YqoCpTAMCzyaP3U=",
@@ -604,7 +542,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_6": {
+    "nixpkgs_5": {
       "locked": {
         "lastModified": 1794840529,
         "narHash": "sha256-ySrWnmZB5UsZTYGHHnBjllT05O5iFjElCRS+mabtfP0=",
@@ -618,27 +556,6 @@
         "ref": "nixpkgs-unstable",
         "repo": "nixpkgs",
         "type": "github"
-      }
-    },
-    "nomadx": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1793287264,
-        "narHash": "sha256-m/bF9UdNI64fo930Eb4wq+JemMX5y0EgRITQ7icH3Ak=",
-        "ref": "main",
-        "rev": "2392b99438796db5b84aad7216d6b393ee7541a7",
-        "revCount": 12,
-        "type": "git",
-        "url": "ssh://git@github-personal/mihakrumpestar/nomadx.git"
-      },
-      "original": {
-        "ref": "main",
-        "type": "git",
-        "url": "ssh://git@github-personal/mihakrumpestar/nomadx.git"
       }
     },
     "nur": {
@@ -711,7 +628,7 @@
     "openchamber": {
       "inputs": {
         "bun2nix": "bun2nix",
-        "nixpkgs": "nixpkgs_5",
+        "nixpkgs": "nixpkgs_4",
         "opencode": "opencode"
       },
       "locked": {
@@ -730,7 +647,7 @@
     },
     "opencode": {
       "inputs": {
-        "nixpkgs": "nixpkgs_6"
+        "nixpkgs": "nixpkgs_5"
       },
       "locked": {
         "lastModified": 1796707410,
@@ -812,10 +729,8 @@
       "inputs": {
         "archify": "archify",
         "browser-harness-js": "browser-harness-js",
-        "consul-cni": "consul-cni",
         "den": "den",
         "disko": "disko",
-        "github-desktop": "github-desktop",
         "home-manager": "home-manager",
         "impermanence": "impermanence",
         "import-tree": "import-tree",
@@ -824,11 +739,9 @@
         "mattpocock-skills": "mattpocock-skills",
         "multiverse": "multiverse",
         "mutable-file": "mutable-file",
-        "netbird-manage": "netbird-manage",
         "nix-index-database": "nix-index-database",
         "nix-vscode-extensions": "nix-vscode-extensions",
-        "nixpkgs": "nixpkgs_4",
-        "nomadx": "nomadx",
+        "nixpkgs": "nixpkgs_3",
         "nur": "nur",
         "obsidian-extensions": "obsidian-extensions",
         "openchamber": "openchamber",
