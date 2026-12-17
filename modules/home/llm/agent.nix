@@ -81,8 +81,8 @@ let
   opencodePluginPins = {
     # Safety gate: blocks destructive commands and secret access
     cc-safety-net = {
-      version = "2.9.2";
-      hash = "sha256-WpbaM7pqTiGrYOJo5TG/0ZZzcCqwXEveFQqyWpib9u0=";
+      version = "2.10.0";
+      hash = "sha256-InmKmVqW59ni9e1fuJzutOX452NEgZJJA9LPLAwr2PE=";
     };
 
     # 7-agent orchestration suite (orchestrator, council, etc.)
@@ -95,7 +95,7 @@ let
     # The Sign in with ChatGPT option uses token sharing, which does not support image generation.
     # https://github.com/yuji-hatakeyama/opencode-gpt-imagegen
     opencode-gpt-imagegen = {
-      version = "1.2.6";
+      version = "1.2.7";
       hash = null;
     };
   };
@@ -297,6 +297,14 @@ in
                   type = "remote";
                   url = "https://mcp.grep.app";
                 };
+
+                # Dedicated MCP token, separate from Nix flake and gh credentials.
+                #github = {
+                #  type = "remote";
+                #  url = "https://api.githubcopilot.com/mcp/";
+                #  oauth = false;
+                #  headers.Authorization = "Bearer {env:GITHUB_MCP_TOKEN}";
+                #};
 
                 # X/Twitter reads: search, profiles, timelines, lists, communities.
                 tweetapi = {

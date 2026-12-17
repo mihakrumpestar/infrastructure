@@ -144,9 +144,8 @@
           # Git
           git
           git-filter-repo
-          # Conf in ~/.config/gh/hosts.yml
-          # gh auth status
-          # gh auth login
+          # Keep gh's config writable for OAuth login (docs/Git.md).
+          # The owner-scoped Nix tokens must not override gh's keyring.
           github-cli
 
           # Cloudflare, usage examples:

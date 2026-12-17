@@ -91,7 +91,7 @@
 
           largeTextPasteBehavior = "inline-double-paste";
           allowPromptingSubagentSessions = true;
-          savePastedImagesAsFiles = true;
+          attachmentSaveMode = "pasted-images";
 
           nativeNotificationsEnabled = true;
           notifyOnCompletion = true;
