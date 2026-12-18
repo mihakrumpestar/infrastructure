@@ -11,6 +11,7 @@
   },
   "files.associations": {
     "devbox.json": "jsonc",
+    "*.mdx": "markdown",
     "*.tpl": "hcl",
     "*.yaml.gotmpl": "goyaml", // xembly.gomplate: YAML + Go template, both delimiters
     "*.yml.gotmpl": "goyaml",
@@ -43,16 +44,10 @@
     }
   },
   // Markdown
-  // The bundled markdown-math extension treats $...$ as inline TeX, collapsing
-  // the spaces, so prose like "costs $2.58M per year ... at $24k" turns into
-  // italic gibberish. Disable it; the repo has no math.
+  // Keep dollar amounts and shell snippets literal in all Markdown previews.
   "markdown.math.enabled": false,
-  // Markdown All in One ships its own KaTeX plugin that patches the built-in
-  // preview independently of the setting above.
   "markdown.extension.math.enabled": false,
-  // MPE keeps KaTeX for real math but only for \(...\) inline and $$...$$
-  // blocks, so dollar amounts and shell snippets stay literal.
-  "markdown-preview-enhanced.mathInlineDelimiters": [["\\(", "\\)"]],
+  "markdown-preview-enhanced.mathRenderingOption": "None",
   "markdown-preview-enhanced.previewTheme": "github-dark.css",
   "markdownlint": {
     "lintWorkspaceGlobs": [
@@ -79,12 +74,7 @@
     "additionalRules.enablePickyRules": true,
     "statusBarItem": true,
     "enabled": [
-      // Default
-      "bibtex",
-      "context",
-      "context.tex",
       "html",
-      "latex",
       "markdown",
       "mdx",
       "typst",
@@ -93,7 +83,6 @@
       "org",
       "quarto",
       "restructuredtext",
-      "rsweave",
       // Additional (comments only)
       "shellscript",
       "go",
@@ -137,14 +126,6 @@
     "editor.defaultFormatter": "quarto.quarto",
     "editor.tabSize": 3,
     "editor.insertSpaces": true
-  },
-  // Latex
-  "[latex]": {
-    "editor.wordWrap": "on"
-  },
-  "latex-workshop": {
-    "latex.outDir": "%DIR%/tmp",
-    "formatting.latex": "tex-fmt"
   },
   // Nix
   "nix": {

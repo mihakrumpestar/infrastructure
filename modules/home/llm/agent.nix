@@ -472,17 +472,25 @@ in
             "OPENCODE_SERVER_PASSWORD=${config.my.llm.opencodeServerPassword}"
           ];
 
-          # codebase-memory-mcp keeps runtime settings in a SQLite DB, so HM
-          # can't own them as a file; re-assert auto_index on every activation
-          # (config set is idempotent; never fails activation).
+          # Even config get starts CLI coordination. Probe the v0.12.1 schema
+          # directly, leaving initialization and all repairs to the CLI.
           home.activation.codebaseMemoryMcpSettings =
             lib.hm.dag.entryAfter
               [
                 "writeBoundary"
               ]
               ''
-                ${pkgs.codebase-memory-mcp}/bin/codebase-memory-mcp config set auto_index true \
-                  || echo "codebase-memory-mcp-settings: could not enable auto_index" >&2
+                # immutable prevents SQLite creating sidecars even in WAL mode.
+                # Don't bypass locking if a journal could contain pending changes.
+                if ! cbmAutoIndex=$(
+                  CDPATH= cd -P -- "''${CBM_CACHE_DIR:-$HOME/.cache/codebase-memory-mcp}" 2>/dev/null &&
+                    [[ -f _config.db && ! -e _config.db-journal && ! -e _config.db-wal ]] &&
+                    ${pkgs.sqlite}/bin/sqlite3 -noinit -readonly 'file:_config.db?immutable=1' \
+                      "SELECT value FROM config WHERE key='auto_index' AND value='true'" 2>/dev/null
+                ) || [[ $cbmAutoIndex != true ]]; then
+                  run ${pkgs.codebase-memory-mcp}/bin/codebase-memory-mcp config set auto_index true \
+                    || echo "codebase-memory-mcp-settings: could not enable auto_index" >&2
+                fi
               '';
 
           # Serve/CLI share this loopback password (Basic auth is always required).

@@ -148,7 +148,7 @@
               mount -o subvolid=5 "${btrfsDevice}" "$snapshotRoot"
               trap 'umount "$snapshotRoot" 2>/dev/null || true' EXIT
 
-              timestamp=$(date "+%Y-%m-%d_%H:%M:%S")
+              timestamp=$(date -u "+%Y-%m-%d_%H:%M:%S")
               mkdir -p "$snapshotRoot/old_roots"
               for subvol in root home; do
                 if [[ -e "$snapshotRoot/$subvol" ]]; then
@@ -159,27 +159,37 @@
               "$btrfsBin" subvolume create "$snapshotRoot/root"
               "$btrfsBin" subvolume create "$snapshotRoot/home"
 
-              cutoff_date=$(date -d "${toString cfg.retentionDays} days ago" +%s)
-              deleted=0
-              for old_root in "$snapshotRoot"/old_roots/*; do
-                [[ -d "$old_root" ]] || continue
-                name="''${old_root##*/}"
-                [[ "$name" =~ ^[a-z]+-([0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}:[0-9]{2}:[0-9]{2})$ ]] || continue
-                # tr avoids parameter-expansion escaping pitfalls inside Nix strings.
-                snapshot_date=$(tr '_' ' ' <<< "''${BASH_REMATCH[1]}")
-                backup_epoch=$(date -d "$snapshot_date" +%s 2>/dev/null) || continue
-                (( backup_epoch < cutoff_date )) || continue
-                if "$btrfsBin" subvolume delete -R "$old_root"; then
-                  deleted=$((deleted + 1))
-                else
-                  echo "impermanence: failed to delete $old_root" >&2
-                fi
-              done
-              echo "impermanence: removed $deleted snapshot(s) older than ${toString cfg.retentionDays} days"
-
               if ! umount "$snapshotRoot"; then
                 echo "impermanence: failed to unmount $snapshotRoot" >&2
               fi
+            '';
+
+            # Btrfs can keep reclaiming deleted subvolumes through the root
+            # remount. Keep retention work out of the initrd entirely.
+            pruneScript = ''
+              set -euo pipefail
+              mount -t btrfs -o subvolid=5 ${escapeShellArg btrfsDevice} "$RUNTIME_DIRECTORY"
+              cd "$RUNTIME_DIRECTORY"
+              [[ ! -L old_roots && -d old_roots ]] || exit 1
+
+              cutoff_date=$(date -u -d "${toString cfg.retentionDays} days ago" +%s)
+              deleted=0
+              failed=0
+              for old_root in old_roots/*; do
+                [[ -d "$old_root" && ! -L "$old_root" ]] || continue
+                name="''${old_root##*/}"
+                [[ "$name" =~ ^(root|home)-([0-9]{4}-[0-9]{2}-[0-9]{2})_([0-9]{2}:[0-9]{2}:[0-9]{2})$ ]] || continue
+                backup_epoch=$(date -u -d "''${BASH_REMATCH[2]} ''${BASH_REMATCH[3]}" +%s 2>/dev/null) || continue
+                (( backup_epoch < cutoff_date )) || continue
+                if btrfs subvolume delete -R "$old_root"; then
+                  deleted=$((deleted + 1))
+                else
+                  echo "impermanence: failed to delete $old_root" >&2
+                  failed=1
+                fi
+              done
+              echo "impermanence: removed $deleted snapshot(s) older than ${toString cfg.retentionDays} days"
+              exit "$failed"
             '';
           in
           mkIf cfg.enable {
@@ -204,6 +214,32 @@
                   RemainAfterExit = true;
                 };
                 script = wipeScript;
+              };
+            };
+
+            systemd.services.impermanence-prune = {
+              description = "Prune expired root and home Btrfs snapshots";
+              path = [
+                btrfs-progs
+                pkgs.util-linux
+              ];
+              serviceConfig = {
+                Type = "oneshot";
+                # The top-level mount disappears with the service's namespace.
+                PrivateMounts = true;
+                RuntimeDirectory = "impermanence-prune";
+                RuntimeDirectoryMode = "0700";
+                Nice = 19;
+                IOSchedulingClass = "idle";
+              };
+              script = pruneScript;
+            };
+
+            systemd.timers.impermanence-prune = {
+              wantedBy = [ "timers.target" ];
+              timerConfig = {
+                OnBootSec = "10min";
+                OnUnitInactiveSec = "1d";
               };
             };
 

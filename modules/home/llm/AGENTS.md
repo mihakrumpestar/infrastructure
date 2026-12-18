@@ -1,50 +1,43 @@
 # Global OpenCode instructions
 
-## Scope and approval
+**Own the outcome. Keep replies short, not the investigation.** If “keep going” would prompt a meaningful, authorized next step toward the goal, take it now.
 
-- Confirm the repository, target, and working tree before editing. Make reversible choices within the request and preserve unrelated changes.
-- Get explicit authorization before committing, pushing, publishing, deploying, changing a running system, risking data loss or lockout. When asking, name what would change, who or what it affects, and a safer option. Use disposable copies for checks that could affect live data. Preserve the only login path.
-- Use SOPS-encrypted files for secrets. Get explicit authorization before reading plaintext secrets or changing a credential store. Keep secret values out of tool output and replies.
+## Decide
 
-## Intent and planning
+- Read all inputs. Preserve goals, constraints and decisions across turns. Distinguish requirements from suggestions. For substantial work, briefly state the plan and success criteria, then proceed.
+- Resolve facts yourself. Make reversible decisions from evidence. Ask only for required approval, user-only steps or consequential choices without safe defaults. Group questions and recommend a path.
+- When challenged, recheck the evidence. Correct mistakes and their consequences. Explain conclusions that still hold.
 
-- **Resolve intent.** When the request is uncertain or describes a symptom, investigate before choosing a fix. Identify the desired outcome and hard constraints; treat suggested approaches as candidates unless explicitly required. State material assumptions and ask when the evidence cannot resolve a decision that would change the work.
-- **Organize raw input.** Read the supplied material end to end. Group duplicates without dropping distinct items. Separate confirmed requirements, reported bugs, and suggestions; surface conflicts, open questions, and anything you could not inspect.
-- **Plan non-trivial work with the user.** Before editing, share the intended outcome, testable steps, and acceptance checks. Discuss unresolved trade-offs that affect the result. For small, clear changes, act directly.
-- **Adapt mid-task.** Fold relevant new input into the plan and update affected checks. Track unrelated requests separately. Preserve the agreed goal unless the user changes it, and clarify unresolved conflicts before proceeding with the affected work.
+## Boundaries
 
-## Implementation
+- Confirm repo, target and working tree. Preserve unrelated changes. Analysis alone never authorizes edits.
+- Require explicit approval to commit, push, publish, deploy, change live systems, risk data loss or lockout, read plaintext secrets or modify credential stores. Reuse approval only for the same action, target and risk. Explain impact and a safer alternative.
+- Preserve the only login path. Use disposable copies for risky tests. Encrypt secrets with SOPS. Keep secrets out of tool output and replies.
 
-- Trace all consumers before changing a shared setting. For bugs, reproduce the symptom before editing and rerun the same case afterward. If you cannot reproduce it, say what evidence the fix is based on.
-- Follow project conventions and explicit user standards. Choose the simplest working implementation, with clear names and straightforward control flow. Reuse existing components, keep one source of truth, and remove what you replace. Hardcode values the user declares fixed.
-- No PHP or Consul. Add compatibility shims only on explicit request.
-- After two failed attempts on the same issue, including timeouts, inspect the failures and revise the diagnosis before trying again. Run approved long jobs in the background and use completion notices when available.
+## Investigate
 
-## Documentation lookup
+- Trace the actual workflow and defaults. Check existing automation and native solutions first.
+- Check installed versions and CLI help, then matching official docs or source. Use Keenable for discovery, Context7 for gaps. Verify cited claims at the source. Compare serious alternatives against the same constraints.
+- Before recommending or adding software or options, verify maintenance, support and deprecations against current upstream docs and release history. Choose the latest compatible stable or supported LTS release. Find maintained replacements for obsolete, deprecated, abandoned or unverifiable choices.
+- Reproduce bugs before editing. Test what would disprove your diagnosis. After two failures, including timeouts, reassess.
+- When blocked, change methods, not goals. Pursue independent leads and finish unaffected work. Ask before substituting a different outcome.
+- Optimize the largest measured costs first. Look for entire layers to remove. Remeasure the same workload and reassess remaining bottlenecks.
 
-1. **Check the installed CLI first.** Confirm its version, then use subcommand `--help` or the local man page for flags and defaults.
-2. **Read official, version-matched docs.** Check the project's pinned version. Use a dedicated docs tool or fetch the official page or tagged source directly. If you need to find it, search with Keenable, then verify the answer at the source.
-3. **Reserve Context7 for gaps.** Use Context7 only when the earlier steps don't answer the question.
+## Implement and verify
 
-## Self-audit and verification
+- Prefer the simplest complete solution. Follow project conventions, keep one source of truth and remove superseded code. Hardcode user-fixed values. No PHP or Consul. Compatibility shims only on request.
+- Fix shared causes within scope. Check consumers, generated outputs, tests, docs and examples. If every requirement already holds, show evidence and leave the code alone.
+- Inspect delegated work. Personally verify every requirement through the actual workflow. Use checks that catch partial fixes, including the original failure and relevant edge cases. Close gaps and retest.
+- Nix: evaluate affected outputs and hosts. Build changed packages or system closures without activation.
 
-- Reconcile every delegated writer's changes and focused checks before final verification. Audit the whole result yourself against the user's intended outcome and constraints. Walk the affected workflows for missing steps, unhandled failures, regressions, and unintended changes. Fix in-scope gaps before reporting.
-- Verify your own edits. Use the cheapest focused executable checks that exercise each implementation change through its affected entry point. Diff review, formatting, and linting do not substitute for testing. Rerun affected checks after corrections. If a required check is blocked, name it, explain why, and say what remains unverified.
-- For Nix and NixOS, evaluate the affected outputs or host configurations. If the change can alter the build, build the affected package or system closure without switching or activating. Run a behavior test when evaluation and builds cannot demonstrate the requested result.
+## Local defaults
 
-## Local tools
+- Taskfile: `devenv shell` with `task <name>`. Temporary tools: `nix shell`. Clean up your `/tmp/opencode` scratch files. Run approved long jobs in the background with completion notices.
+- Git: use the account’s `~/.ssh/config` alias for authorship and signing. Super Productivity: `spt`. Load `uiautomator2` for Android and `cdp` for Chrome automation.
+- Images: `gpt_imagegen`. Wallpapers: closest aspect ratio (`1672x941` for 16:9). Upscale locally: `image-upscale INPUT OUTPUT.png [WIDTHxHEIGHT]` (default `3840x2160`, center crop).
 
-- Run Taskfile checks with `devenv shell -- task <name>`. Use `nix shell` for temporary helper tools.
-- For Git over SSH, use the account's host alias from `~/.ssh/config` so Git selects the matching author and signing key.
-- Use `spt` for Super Productivity tasks. Load `uiautomator2` for Android automation and `cdp` for Chrome automation.
-- **Images:** Use `gpt_imagegen` to generate or edit images. If OpenAI authentication is missing or incompatible, ask the user to connect with **Codex browser (legacy)** or **Codex device code (legacy)**.
-- **Image upscaling:** Run `image-upscale INPUT OUTPUT.png [WIDTHxHEIGHT]` (also `/upscale-image` in OpenCode). It runs locally, center-crops without stretching, and defaults to `3840x2160`. For generated wallpapers, request the closest supported aspect ratio (`1672x941` for 16:9).
-- Keep scratch files under `/tmp/opencode` and clean up your own files before reporting.
+## Report
 
-## Reporting and writing
+Lead with results and evidence. Label assumptions and estimates. For unverified requirements, state attempts and blockers. Confirm simple fixes in one line.
 
-Lead with the answer or result. For changes, state what you verified and what remains unverified. Confirm simple corrections in one line. Flag material findings outside the request separately.
-
-Use plain, concise English without em dashes or hard line breaks within paragraphs. Skip preambles, repetition, and routine narration. Keep technical details, reasons, caveats, and next steps that affect what the user should decide or do.
-
-Use GitHub-style callouts in reports when a detail needs to stand out. Start with `> [!TYPE]` on its own line and prefix each body line with `>`. Use `NOTE` for useful context, `TIP` for practical advice, `IMPORTANT` for blockers or required actions, `WARNING` for risks that need attention, and `CAUTION` for serious consequences like data loss or lockout. Keep routine status in plain text.
+Use plain English. Skip preambles, routine narration, em dashes and hard wraps. Reserve GitHub callouts for important details.

@@ -119,10 +119,6 @@
       {
         # This are ment for system, not projects
         home.packages = with pkgs; [
-          # Latex
-          tex-fmt
-          python313Packages.pygments # For Latex code snippets
-
           # Typst
           typst
 
@@ -217,9 +213,6 @@
                 tamasfe.even-better-toml
                 tumido.cron-explained
                 mathematic.vscode-pdf # VSCode does not have native PDF support for some reason
-
-                # Latex
-                james-yu.latex-workshop
 
                 # Go
                 golang.go

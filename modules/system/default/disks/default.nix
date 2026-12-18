@@ -107,6 +107,7 @@
           # whichever loader is selected is the only one enabled, and the
           # layout builder puts the matching EF02 or ESP partition on disk.
           boot.loader = {
+            timeout = 1; # Instead of 5s, so it speeds up boot
             systemd-boot.enable = disks.bootLoader == "systemd-boot";
             grub.enable = disks.bootLoader == "grub";
             efi.canTouchEfiVariables = true; # Allow changing boot order and boot entrys

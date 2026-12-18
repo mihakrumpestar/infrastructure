@@ -2,6 +2,30 @@
 {
   den.aspects.style = {
     nixos = {
+      home-manager.sharedModules = [
+        (
+          { lib, ... }:
+          {
+            # Stylix also applies the theme at Plasma login. Its activation
+            # hook is only useful for a live switch with a display.
+            options.home.activation = lib.mkOption {
+              apply =
+                hooks:
+                hooks
+                // lib.optionalAttrs (hooks ? stylixLookAndFeel) {
+                  stylixLookAndFeel = hooks.stylixLookAndFeel // {
+                    data = ''
+                      if [[ -n ''${WAYLAND_DISPLAY:-} || -n ''${DISPLAY:-} ]]; then
+                        ${hooks.stylixLookAndFeel.data}
+                      fi
+                    '';
+                  };
+                };
+            };
+          }
+        )
+      ];
+
       stylix = {
         enable = true;
         opacity = {

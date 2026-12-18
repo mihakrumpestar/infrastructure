@@ -167,6 +167,14 @@
           ];
 
           boot = {
+            # Preload the EFI partition's filesystem and character sets for /boot.
+            # Makes boot faster as they usually compete with other drivers.
+            kernelModules = [
+              "vfat"
+              "nls_cp437"
+              "nls_iso8859_1"
+            ];
+
             # IMPORTANT: Before attempting Lanzaboote, your device has to have Secure Boot in Setup Mode
             # Docs: https://nix-community.github.io/lanzaboote/
             # Not all options are in docs, for all look into: https://github.com/nix-community/lanzaboote/blob/master/nix/modules/lanzaboote.nix

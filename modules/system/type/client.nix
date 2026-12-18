@@ -24,11 +24,12 @@ in
           plugins = [ pkgs.networkmanager-openvpn ];
         };
 
-        # nm-online -s waits for ALL devices to be activated or failed, which
-        # blocks boot for ~30s on interfaces with no cable. Without -s, it
-        # returns as soon as any interface is connected.
-        systemd.services.NetworkManager-wait-online.serviceConfig.ExecStart =
-          lib.mkForce "${config.networking.networkmanager.package}/bin/nm-online -q";
+        # Clear the vendor oneshot's `nm-online -s` before waiting for the
+        # first connection, otherwise systemd runs both waits in sequence.
+        systemd.services.NetworkManager-wait-online.serviceConfig.ExecStart = lib.mkForce [
+          ""
+          "${config.networking.networkmanager.package}/bin/nm-online -q"
+        ];
 
         users.users.root.openssh.authorizedKeys.keys = [
           data.ssh_authorized_keys.client
