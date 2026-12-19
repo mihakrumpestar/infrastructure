@@ -5,6 +5,7 @@
       {
         config,
         lib,
+        pkgs,
         ...
       }:
       {
@@ -42,6 +43,18 @@
 
           home-manager.sharedModules = [
             {
+              # Stylix resets writable splash settings when it applies the
+              # theme. Keep the desktop visible while login apps load.
+              xdg.systemDirs.config = lib.mkIf (!config.my.de.plasma.kiosk) [
+                (toString (
+                  pkgs.writeTextDir "ksplashrc" ''
+                    [KSplash][$i]
+                    Engine=none
+                    Theme=None
+                  ''
+                ))
+              ];
+
               # Run command below to get current config, options are at: https://nix-community.github.io/plasma-manager/options.xhtml
               # nix run github:nix-community/plasma-manager
               programs.plasma = {

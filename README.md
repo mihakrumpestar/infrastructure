@@ -26,7 +26,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-10,921 non-blank lines, comments included and Markdown excluded.
+10,947 non-blank lines, comments included and Markdown excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -38,13 +38,13 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 | flake.nix        |     120 |
 | modules/den.nix  |     109 |
 | modules/hosts    |     368 |
-| modules/system   |   2,759 |
+| modules/system   |   2,785 |
 | modules/home     |   5,881 |
 | modules/users    |     234 |
-| modules (total)  |   9,351 |
+| modules (total)  |   9,377 |
 | packages (total) |     674 |
 | lib (total)      |     776 |
-| **Total**        |  10,921 |
+| **Total**        |  10,947 |
 
 </details>
 <!-- FAST_END -->
@@ -397,9 +397,7 @@ Configs:
 
 ## Theme
 
-Stylix paints the fleet from `assets/backgrounds/nebula-8k-wallpaper.jpg`.
-
-![Deep teal nebula wallpaper used by Stylix](assets/backgrounds/nebula-8k-wallpaper.jpg)
+Stylix uses the same wallpaper on every host, downscaled from [HDQWalls](https://images.hdqwalls.com/download/nebula-15k-fo-7680x4320.jpg), in repo at `assets/backgrounds/nebula-4k-wallpaper.jpg`.
 
 ## License
 

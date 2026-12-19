@@ -197,6 +197,13 @@
             fileSystems."/persistent-home".neededForBoot = true;
             fileSystems."/home".neededForBoot = true;
 
+            # The subvolume and persistence mounts can exhaust systemd's five
+            # mount notifications per second, delaying the last /var binds.
+            # PID 1 inherits its environment across switch-root, so restore
+            # the normal limit in stage 2.
+            boot.initrd.systemd.managerEnvironment.SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_BURST = "32";
+            systemd.managerEnvironment.SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_BURST = "5";
+
             boot.initrd = {
               supportedFilesystems = [ "btrfs" ];
               systemd.services.impermanence-wipe = {

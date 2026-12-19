@@ -6,21 +6,29 @@
         (
           { lib, ... }:
           {
-            # Stylix also applies the theme at Plasma login. Its activation
-            # hook is only useful for a live switch with a display.
             options.home.activation = lib.mkOption {
-              apply =
-                hooks:
-                hooks
-                // lib.optionalAttrs (hooks ? stylixLookAndFeel) {
-                  stylixLookAndFeel = hooks.stylixLookAndFeel // {
-                    data = ''
-                      if [[ -n ''${WAYLAND_DISPLAY:-} || -n ''${DISPLAY:-} ]]; then
-                        ${hooks.stylixLookAndFeel.data}
-                      fi
-                    '';
-                  };
-                };
+              apply = lib.hm.dag.map (
+                name: body:
+                # Plasma Manager runs a standalone Python file directly in
+                # /nix/store. Don't scan the entire store for Python imports.
+                if name == "configure-plasma" then
+                  ''
+                    (
+                      export PYTHONSAFEPATH=1
+                      ${body}
+                    )
+                  ''
+                # Stylix also applies the theme at login. Only reload it on
+                # live switches with a display.
+                else if name == "stylixLookAndFeel" then
+                  ''
+                    if [[ -n ''${WAYLAND_DISPLAY:-} || -n ''${DISPLAY:-} ]]; then
+                      ${body}
+                    fi
+                  ''
+                else
+                  body
+              );
             };
           }
         )
@@ -33,7 +41,7 @@
           popups = 0.8;
           terminal = 0.6;
         };
-        image = ./../../../assets/backgrounds/nebula-8k-wallpaper.jpg;
+        image = ./../../../assets/backgrounds/nebula-4k-wallpaper.jpg;
         polarity = "dark";
 
         # The gtksourceview overlay injects stylix.xml into gtksourceview{,4,5}

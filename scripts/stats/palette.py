@@ -1,4 +1,4 @@
-"""Palette derived from assets/backgrounds/nebula-8k-wallpaper.jpg.
+"""Palette derived from assets/backgrounds/nebula-4k-wallpaper.jpg.
 
 Single source of truth for every published chart color. ``LIGHT`` is the
 GitHub light canvas all artifacts are tuned to; contrast is measured against
