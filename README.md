@@ -26,7 +26,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-10,947 non-blank lines, comments included and Markdown excluded.
+11,006 non-blank lines, comments included and Markdown excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -35,16 +35,16 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 | Component        |   Lines |
 |:-----------------|--------:|
-| flake.nix        |     120 |
-| modules/den.nix  |     109 |
+| flake.nix        |     125 |
+| modules/den.nix  |     116 |
 | modules/hosts    |     368 |
 | modules/system   |   2,785 |
 | modules/home     |   5,881 |
 | modules/users    |     234 |
-| modules (total)  |   9,377 |
-| packages (total) |     674 |
+| modules (total)  |   9,384 |
+| packages (total) |     721 |
 | lib (total)      |     776 |
-| **Total**        |  10,947 |
+| **Total**        |  11,006 |
 
 </details>
 <!-- FAST_END -->
@@ -151,6 +151,7 @@ flowchart LR
         input_stylix["stylix"]:::input
         input_uiautomator2["uiautomator2"]:::input
         local_mutable_file["./lib/mutable-file"]:::local
+        local_nomad["./packages/nomad"]:::local
         local_opencode_plugins["./lib/opencode-plugins"]:::local
         local_virtualhere["./packages/virtualhere"]:::local
     end
@@ -309,6 +310,7 @@ flowchart LR
     input_stylix --> flake
     input_uiautomator2 --> flake
     local_mutable_file --> flake
+    local_nomad --> flake
     local_opencode_plugins --> flake
     local_virtualhere --> flake
     opt_docker --> opt_container_runtime

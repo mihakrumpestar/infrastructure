@@ -210,9 +210,11 @@
         };
 
         config = lib.mkIf cfg.enable {
+          # Nomad checks for bridge support at startup, before CNI can load it.
+          boot.kernelModules = [ "bridge" ];
+
           services.nomad = {
             enable = true;
-            package = pkgs.nomad;
 
             # Rootful agent: rootful podman socket + CNI NET_ADMIN.
             dropPrivileges = false;
@@ -347,8 +349,6 @@
               wants = netbirdUnits;
               after = netbirdUnits;
             };
-
-          # Kernel modules + sysctls come from the included podman aspect.
         };
       };
   };

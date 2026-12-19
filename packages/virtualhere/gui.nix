@@ -15,7 +15,6 @@
   libGL,
   libgcc,
   libxkbcommon,
-  libz,
   pango,
   wayland-scanner,
   wayland,
@@ -51,7 +50,6 @@ stdenv.mkDerivation rec {
     libGL.out
     libgcc.lib
     libxkbcommon.out
-    libz.out
     pango.out
     wayland-scanner.out
     wayland.out

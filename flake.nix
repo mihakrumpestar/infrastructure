@@ -87,6 +87,11 @@
 
     mutable-file.url = "./lib/mutable-file";
 
+    nomad = {
+      url = "./packages/nomad";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     opencode-plugins = {
       url = "./lib/opencode-plugins";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -131,7 +136,7 @@
     # Secrets
 
     infrastructure-secrets = {
-      url = "git+ssh://git@github-personal/mihakrumpestar/infrastructure-secrets.git?ref=main";
+      url = "github:mihakrumpestar/infrastructure-secrets";
       flake = false;
     };
   };
@@ -147,5 +152,6 @@
     in
     {
       inherit (den.flake) nixosConfigurations;
+      packages.x86_64-linux.nomad = inputs.nomad.packages.x86_64-linux.default;
     };
 }

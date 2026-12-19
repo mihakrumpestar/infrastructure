@@ -74,6 +74,13 @@
             (_: prev: {
               #consul-cni = inputs.consul-cni.packages.${prev.stdenv.hostPlatform.system}.default;
               github-desktop = inputs.github-desktop.packages.${prev.stdenv.hostPlatform.system}.default;
+              # Keep the agent and CLI on the same release until nixpkgs catches up with the fleet.
+              nomad = inputs.nomad.packages.${prev.stdenv.hostPlatform.system}.default;
+              # Keep the CLI and age-plugin-tpm on a compatible age until
+              # https://github.com/Foxboron/age-plugin-tpm/issues/51 is fixed.
+              # If it does not get fixed, migrate to another age tpm plugin, eg.
+              # https://github.com/deadpoets/hwtag/pull/28 after it is merged.
+              age = inputs.multiverse.legacyPackages.${prev.stdenv.hostPlatform.system}.versions.age."1.3.2";
               # The weekly nixpkgs input predates cf; multiverse's store-path
               # index serves the Hydra-built package without evaluating nixpkgs.
               cf = inputs.multiverse.legacyPackages.${prev.stdenv.hostPlatform.system}.fast.latest.cf;
