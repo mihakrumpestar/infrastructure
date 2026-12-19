@@ -234,8 +234,12 @@ in
               compaction = {
                 auto = true;
                 keep.tokens = 24000; # Summary + this many tokens from before
-                buffer = "20%"; # This is: 100% - buffer = compact treshold
+                buffer = "5%"; # This is: 100% - buffer = compact treshold
               };
+              # Keep low number due to how OpenAI reports 272K input tokes for short context pricing,
+              # while the model actually supports upto 1M, so it compacts less often.
+              # Note that MiniMax or DS usually need to compact at about 400K-500K context as they have a higher
+              # chance to break over longer context.
 
               # Provider configuration
               # Docs: https://opencode.ai/config.json
