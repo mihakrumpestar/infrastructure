@@ -1,4 +1,4 @@
-{ ... }:
+{ inputs, ... }:
 {
   home.ide = {
     homeManager =
@@ -118,43 +118,51 @@
       in
       {
         # This are ment for system, not projects
-        home.packages = with pkgs; [
-          # Typst
-          typst
+        home.packages =
+          with pkgs;
+          let
+            termix = inputs.termix.packages.${pkgs.stdenv.hostPlatform.system};
+          in
+          [
+            termix.termix-cli
+            termix.termix-desktop
 
-          # Python
-          python3
-          uv
+            # Typst
+            typst
 
-          # Nix
-          nixd # Language server
-          nixfmt # Formatter
+            # Python
+            python3
+            uv
 
-          # Javascript
-          bun
-          nodejs
+            # Nix
+            nixd # Language server
+            nixfmt # Formatter
 
-          # Markdown
-          mermaid-cli
+            # Javascript
+            bun
+            nodejs
 
-          # Git
-          git
-          git-filter-repo
-          # Keep gh's config writable for OAuth login (docs/Git.md).
-          # The owner-scoped Nix tokens must not override gh's keyring.
-          github-cli
+            # Markdown
+            mermaid-cli
 
-          # Cloudflare, usage examples:
-          # cf auth create work        # interactive sign-in, also creates the profile
-          # cf auth create personal
-          # cf auth activate work ~/Projects/work
-          # cf auth activate personal ~/Projects/personal
-          # cf auth list
-          cf-keyring
+            # Git
+            git
+            git-filter-repo
+            # Keep gh's config writable for OAuth login (docs/Git.md).
+            # The owner-scoped Nix tokens must not override gh's keyring.
+            github-cli
 
-          scc
-          devbox
-        ];
+            # Cloudflare, usage examples:
+            # cf auth create work        # interactive sign-in, also creates the profile
+            # cf auth create personal
+            # cf auth activate work ~/Projects/work
+            # cf auth activate personal ~/Projects/personal
+            # cf auth list
+            cf-keyring
+
+            scc
+            devbox
+          ];
 
         home.sessionVariables = {
           CGO_ENABLED = "0"; # Disable use of CGO

@@ -766,6 +766,7 @@
         "security-audit-skill": "security-audit-skill",
         "sops-nix": "sops-nix",
         "stylix": "stylix",
+        "termix": "termix",
         "uiautomator2": "uiautomator2",
         "virtualhere": "virtualhere"
       }
@@ -890,6 +891,22 @@
         "repo": "default",
         "type": "github"
       }
+    },
+    "termix": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "path": "./packages/termix",
+        "type": "path"
+      },
+      "original": {
+        "path": "./packages/termix",
+        "type": "path"
+      },
+      "parent": []
     },
     "tinted-kitty": {
       "flake": false,

@@ -97,6 +97,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    termix = {
+      url = "./packages/termix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     virtualhere = {
       url = "./packages/virtualhere";
       inputs.nixpkgs.follows = "nixpkgs";
