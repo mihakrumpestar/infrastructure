@@ -143,26 +143,15 @@
   outputs =
     inputs:
     let
-      # The gitlink pins the private checkout. Give it its own source path so
-      # unrelated public edits don't invalidate every private reference.
-      privateRoot =
-        if builtins.pathExists ./secrets/secrets/data.nix then
-          builtins.path {
-            path = ./secrets;
-            name = "source";
-          }
-        else
-          throw "Missing private configuration. Run git submodule update --init -- secrets in an authorized checkout.";
+      secrets = ./secrets;
 
       den =
         (inputs.nixpkgs.lib.evalModules {
           modules = [ (inputs.import-tree ./modules) ];
           specialArgs = {
-            inputs = inputs // {
-              infrastructure-secrets = privateRoot;
-            };
+            inherit inputs secrets;
             # SOPS manifests should reference the encrypted file, not its entire repository.
-            sopsFile = tier: builtins.path { path = "${privateRoot}/secrets/sops/${tier}.yaml"; };
+            sopsFile = tier: builtins.path { path = "${secrets}/secrets/sops/${tier}.yaml"; };
           };
         }).config;
     in

@@ -1,11 +1,11 @@
-{ inputs, ... }:
+{ secrets, ... }:
 {
   home.ssh = {
     homeManager =
       { ... }:
       {
         # Host aliases, agent identities and the corresponding Git profiles
-        imports = [ "${inputs.infrastructure-secrets}/ssh" ];
+        imports = [ "${secrets}/ssh" ];
 
         programs.ssh = {
           enable = true;

@@ -1,6 +1,6 @@
-{ home, inputs, ... }:
+{ home, secrets, ... }:
 let
-  data = (import "${inputs.infrastructure-secrets}/secrets/data.nix").root;
+  data = (import "${secrets}/secrets/data.nix").root;
 in
 {
   den.aspects.public-user = {

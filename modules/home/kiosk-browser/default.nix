@@ -1,7 +1,6 @@
-{ inputs, ... }:
+{ secrets, ... }:
 let
-  secretsDir = inputs.infrastructure-secrets;
-  data = (import "${secretsDir}/secrets/data.nix")."public-user";
+  data = (import "${secrets}/secrets/data.nix")."public-user";
 in
 {
   home.kiosk-browser = {

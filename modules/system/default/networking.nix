@@ -1,7 +1,6 @@
-{ inputs, sopsFile, ... }:
+{ secrets, sopsFile, ... }:
 let
-  secretsDir = inputs.infrastructure-secrets;
-  data = import "${secretsDir}/secrets/data.nix";
+  data = import "${secrets}/secrets/data.nix";
   inherit (data) wifi;
 in
 {

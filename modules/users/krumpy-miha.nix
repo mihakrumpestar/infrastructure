@@ -1,11 +1,11 @@
 {
   home,
-  inputs,
+  secrets,
   sopsFile,
   ...
 }:
 let
-  data = (import "${inputs.infrastructure-secrets}/secrets/data.nix").root;
+  data = (import "${secrets}/secrets/data.nix").root;
 in
 {
   den.aspects.krumpy-miha = {

@@ -1,6 +1,6 @@
 {
   home,
-  inputs,
+  secrets,
   sopsFile,
   ...
 }:
@@ -12,7 +12,7 @@
     ];
 
     homeManager = _: {
-      imports = [ "${inputs.infrastructure-secrets}/modules/home/opencode.nix" ];
+      imports = [ "${secrets}/modules/home/opencode.nix" ];
 
       sops.secrets.llm_agent_env = {
         sopsFile = sopsFile "krumpy-miha";

@@ -1,6 +1,6 @@
-{ inputs, ... }:
+{ secrets, ... }:
 let
-  extraStorage = "${inputs.infrastructure-secrets}/modules/home/storage.nix";
+  extraStorage = "${secrets}/modules/home/storage.nix";
 in
 {
   home.storage-mount = {

@@ -1,6 +1,6 @@
-{ den, inputs, ... }:
+{ den, secrets, ... }:
 let
-  data = (import "${inputs.infrastructure-secrets}/secrets/data.nix").root;
+  data = (import "${secrets}/secrets/data.nix").root;
 in
 {
   den.aspects.vm-01 = {

@@ -1,7 +1,4 @@
-{ inputs, ... }:
-let
-  secretsDir = inputs.infrastructure-secrets;
-in
+{ secrets, ... }:
 {
   den.aspects.secrets = {
     nixos =
@@ -18,7 +15,7 @@ in
         # sops resolves AGE-PLUGIN-* identities by executing age-plugin-<name>
         # from the unit PATH, so the plugin has to be in sops.age.plugins.
         # A TPM identity is a handle, the private key never leaves the TPM.
-        identityFile = "${secretsDir}/secrets/hosts/${hostName}.txt";
+        identityFile = "${secrets}/secrets/hosts/${hostName}.txt";
       in
       {
         options.my.secrets.useTpm = lib.mkOption {

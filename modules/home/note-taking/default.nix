@@ -1,7 +1,6 @@
-{ inputs, ... }:
+{ secrets, ... }:
 let
-  languageToolServer =
-    (import "${inputs.infrastructure-secrets}/secrets/data.nix").krumpy-miha.languagetool_server;
+  languageToolServer = (import "${secrets}/secrets/data.nix").krumpy-miha.languagetool_server;
 in
 {
   home.note-taking =

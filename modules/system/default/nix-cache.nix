@@ -1,7 +1,6 @@
-{ inputs, sopsFile, ... }:
+{ secrets, sopsFile, ... }:
 let
-  secretsDir = inputs.infrastructure-secrets;
-  cache = (import "${secretsDir}/secrets/data.nix")."nix-cache";
+  cache = (import "${secrets}/secrets/data.nix")."nix-cache";
 
   cacheUrl = "s3://${cache.bucket}?region=${cache.region}&endpoint=${cache.endpoint}";
 in
