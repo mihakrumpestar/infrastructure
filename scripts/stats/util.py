@@ -12,6 +12,7 @@ from typing import Iterator
 
 #: Repository root, the working directory of every external command.
 REPO_ROOT = Path(__file__).resolve().parents[2]
+LOCAL_FLAKE = ".?submodules=1"
 #: Return code reported when a command exceeds its timeout.
 TIMEOUT_RETURNCODE = 124
 
@@ -32,7 +33,7 @@ def run(cmd: list[str], cwd: Path | None = None, timeout: float | None = None):
 
 def nix_eval_json(attr: str, apply: str | None = None, timeout: float | None = None):
     """Evaluate the local flake to JSON, returning None on any failure."""
-    cmd = ["nix", "eval", "--json", f"git+file://{REPO_ROOT}#{attr}"]
+    cmd = ["nix", "eval", "--json", f"{LOCAL_FLAKE}#{attr}"]
     if apply:
         cmd += ["--apply", apply]
     result = run(cmd, timeout=timeout)
@@ -46,7 +47,7 @@ def nix_eval_json(attr: str, apply: str | None = None, timeout: float | None = N
 
 def nix_eval_raw(attr: str, timeout: float | None = None) -> str:
     """Evaluate the local flake to a raw string, empty on failure."""
-    result = run(["nix", "eval", "--raw", f"git+file://{REPO_ROOT}#{attr}"], timeout=timeout)
+    result = run(["nix", "eval", "--raw", f"{LOCAL_FLAKE}#{attr}"], timeout=timeout)
     return result.stdout.strip() if result.returncode == 0 else ""
 
 

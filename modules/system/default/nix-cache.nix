@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, sopsFile, ... }:
 let
   secretsDir = inputs.infrastructure-secrets;
   cache = (import "${secretsDir}/secrets/data.nix")."nix-cache";
@@ -55,7 +55,7 @@ in
           # The bucket rejects unauthenticated requests, so readers need the
           # credentials as well as the public key.
           sops.secrets.nix_cache_aws_credentials = {
-            sopsFile = "${secretsDir}/secrets/sops/cache-read.yaml";
+            sopsFile = sopsFile "cache-read";
             key = "nix_cache/aws_credentials";
             restartUnits = [ "nix-daemon.service" ];
           };
@@ -84,7 +84,7 @@ in
           # host without it cannot push, even with the S3 keys. Only the two
           # builder hosts are recipients of cache-write.yaml.
           sops.secrets.nix_cache_signing_key = lib.mkIf config.my.nixCache.builder {
-            sopsFile = "${secretsDir}/secrets/sops/cache-write.yaml";
+            sopsFile = sopsFile "cache-write";
             key = "nix_cache/signing_key";
             restartUnits = [ "nix-daemon.service" ];
           };

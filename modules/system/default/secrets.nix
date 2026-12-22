@@ -33,7 +33,7 @@ in
           # is ordered before userborn, which in turn runs before
           # systemd-tmpfiles, so a tmpfiles-created identity would be too late.
           environment.etc = lib.mkIf useTpm {
-            "sops-nix/age-keys.txt".source = identityFile;
+            "sops-nix/age-keys.txt".source = builtins.path { path = identityFile; };
           };
 
           sops.age = lib.mkIf useTpm {

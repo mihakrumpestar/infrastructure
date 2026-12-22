@@ -19,8 +19,6 @@ in
             NVIDIA GeForce RTX 2080 Ti passed through by the hypervisor
         */
 
-        imports = [ ./_hardware-configuration.nix ];
-
         my = {
           disks = {
             platform = "guest";

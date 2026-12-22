@@ -54,7 +54,7 @@ in
       in
       {
         # sops.secrets.client-cert-p12 = {
-        #   sopsFile = "${secretsDir}/secrets/sops/home-network.yaml";
+        #   sopsFile = sopsFile "home-network";
         #   key = "kiosk/client_cert_p12";
         #   path = "${config.home.homeDirectory}/.config/sops-nix/secrets/client-cert.p12";
         # };

@@ -1,0 +1,4 @@
+[submodule "secrets"]
+	path = secrets
+	url = ../infrastructure-secrets.git
+	branch = main

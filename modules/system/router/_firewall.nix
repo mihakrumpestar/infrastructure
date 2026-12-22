@@ -1,0 +1,254 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  r = config.my.router;
+  ha = r.mode == "ha";
+  zones = builtins.attrValues r.zones;
+  internet = builtins.filter (s: s.internet) zones;
+  segments = zones ++ lib.optional (r.sync != null) r.sync;
+  peer = if r.node == "router-01" then "router-02" else "router-01";
+  each = xs: f: lib.concatMapStringsSep "\n" f xs;
+  list = xs: builtins.concatStringsSep ", " xs;
+  paths = [
+    (
+      r.uplinks.fiber
+      // {
+        mark = "101";
+        name = "fiber";
+      }
+    )
+    (
+      r.uplinks.lte
+      // {
+        mark = "102";
+        name = "lte";
+      }
+    )
+  ];
+  # Never classify routed LAN, management, sync or upstream administration as Internet.
+  local = list (map (s: s.subnet) (segments ++ paths));
+  vips = zones ++ (map (p: p // { interface = r.wan; }) paths);
+  devices = list (map (i: ''"${i}"'') (lib.unique (map (s: s.interface) vips)));
+  admin = lib.optionalString (r.administrators != [ ]) "ip saddr { ${list r.administrators} }";
+  enableForwarding = pkgs.writeShellScript "router-forward" ''
+    set -eu
+    echo 1 > /proc/sys/net/ipv4/ip_forward
+    echo 0 > /proc/sys/net/ipv4/conf/all/send_redirects
+    echo 0 > /proc/sys/net/ipv4/conf/default/send_redirects
+  '';
+in
+{
+  networking.firewall.enable = lib.mkForce false;
+  networking.nftables = {
+    enable = true;
+    flushRuleset = false;
+    tables.router = {
+      family = "inet";
+      content = ''
+        map preferred {
+          type mark : mark
+          flags timeout
+          timeout 6s
+        }
+        ${lib.optionalString ha ''
+          set owner {
+            type ifname
+            flags timeout
+            timeout 5s
+          }
+        ''}
+        set blocked {
+          type ipv4_addr
+          ${lib.optionalString (r.blockedAddresses != [ ]) "elements = { ${list r.blockedAddresses} }"}
+        }
+        counter fiber_tx {}
+        counter fiber_rx {}
+        counter lte_tx {}
+        counter lte_rx {}
+        counter denied_input {}
+        counter denied_forward {}
+        ${lib.optionalString ha "counter conntrack_rx {}"}
+
+        chain ingress {
+          type filter hook prerouting priority mangle; policy accept;
+          iifname "${r.wan}" ip saddr { ${list (map (s: s.subnet) segments)} } drop
+          ${each zones (z: ''
+            iifname "${z.interface}" ip saddr != ${z.subnet} ip saddr != 0.0.0.0 drop
+          '')}
+          # Only the LAN-to-Internet direction needs a policy route. WAN replies
+          # must hit reverse NAT then use the main table to reach the client.
+          ip daddr { ${local}, 0.0.0.0/8, 127.0.0.0/8, 169.254.0.0/16, 224.0.0.0/3 } return
+          ${each internet (z: ''
+            iifname "${z.interface}" ip saddr ${z.subnet} ct direction original jump classify
+          '')}
+        }
+        chain classify {
+          meta mark set 0
+          ct state new ct mark 0 ct mark set meta mark map @preferred
+          ct mark != { 101, 102 } counter name denied_forward drop
+          meta mark set ct mark
+        }
+        chain output {
+          type filter hook output priority filter; policy accept;
+          oifname "lo" accept
+          ${each segments (s: ''
+            ip daddr ${s.subnet} oifname != "${s.interface}" drop
+          '')}
+          # A transient networkd reconfiguration must not make a probe
+          # succeed via the other path, even if a policy rule is absent.
+          ${each paths (p: ''
+            ip saddr ${p.source} ip daddr { ${list r.targets} } rt ip nexthop != ${p.gateway} drop
+          '')}
+        }
+        chain input {
+          type filter hook input priority filter; policy drop;
+          iifname "lo" accept
+          ct state invalid drop
+          ip saddr @blocked drop
+          ${lib.optionalString (ha && r.sync != null) ''
+            iifname "${r.sync.interface}" ip saddr ${r.sync.addresses.${peer}} ip daddr ${r.sync.addresses.${r.node}} udp dport 3780 counter name conntrack_rx accept
+            iifname "${r.sync.interface}" ip saddr ${r.sync.addresses.${peer}} ip daddr ${r.sync.addresses.${r.node}} tcp dport 8000 accept
+          ''}
+          ct state established,related accept
+          ${each zones (z: ''
+            ${lib.optionalString ha ''
+              iifname "${z.interface}" ip saddr ${z.addresses.${peer}} ip daddr ${z.addresses.${r.node}} ip protocol 112 ip ttl 255 accept
+            ''}
+            ${lib.optionalString (z.dhcp != null) ''
+              iifname "${z.interface}" udp sport 68 udp dport 67 accept
+            ''}
+            iifname "${z.interface}" ip saddr ${z.subnet} ip daddr { ${z.vip}, ${z.addresses.${r.node}} } meta l4proto { tcp, udp } th dport 53 accept
+            iifname "${z.interface}" ip saddr ${z.subnet} ip daddr { ${z.vip}, ${z.addresses.${r.node}} } icmp type echo-request accept
+            ${lib.optionalString z.management ''
+              iifname "${z.interface}" ip saddr ${z.subnet} ${admin} ip daddr ${z.addresses.${r.node}} tcp dport 22222 accept
+            ''}
+          '')}
+          counter name denied_input drop
+        }
+        chain forward {
+          type filter hook forward priority filter; policy drop;
+          ct state invalid drop
+          ip saddr @blocked drop
+          ip daddr @blocked drop
+          ${lib.optionalString ha "iifname != @owner counter name denied_forward drop"}
+          ${each r.permits (
+            p:
+            let
+              a = r.zones.${p.from};
+              b = r.zones.${p.to};
+            in
+            ''
+              iifname "${a.interface}" oifname "${b.interface}" ip saddr ${a.subnet} ip daddr ${p.destination} ${p.protocol} dport ${toString p.port} accept
+              iifname "${b.interface}" oifname "${a.interface}" ip saddr ${p.destination} ip daddr ${a.subnet} ${p.protocol} sport ${toString p.port} ct state established accept
+            ''
+          )}
+          ${each internet (z: ''
+            iifname "${z.interface}" oifname "${r.wan}" ip saddr ${z.subnet} ct direction original jump outbound
+            iifname "${r.wan}" oifname "${z.interface}" ip daddr ${z.subnet} ct state established,related jump inbound
+          '')}
+          counter name denied_forward drop
+        }
+        chain outbound {
+          ${each paths (p: ''
+            ct mark ${p.mark} meta mark ${p.mark} rt ip nexthop ${p.gateway} counter name ${p.name}_tx accept
+          '')}
+        }
+        chain inbound {
+          ${each paths (p: ''
+            ct mark ${p.mark} counter name ${p.name}_rx accept
+          '')}
+        }
+        ${lib.optionalString (r.inspection != "off") ''
+          chain inspect {
+            type filter hook forward priority 10; policy accept;
+            queue num 0 bypass
+          }
+        ''}
+        ${lib.optionalString (r.fiberSqm != null) ''
+          # Classify after routing and inspection, without changing any
+          # routing mark. Existing flows keep their class through failover.
+          chain fiber_sqm {
+            type filter hook postrouting priority filter; policy accept;
+            ct mark 101 meta priority set 1:1
+            oifname "${r.wan}" ip saddr ${r.uplinks.fiber.source} meta priority set 1:1
+          }
+        ''}
+        chain postrouting {
+          type nat hook postrouting priority srcnat; policy accept;
+          ${each paths (p: ''
+            oifname "${r.wan}" ct mark ${p.mark} snat ip to ${p.vip}
+          '')}
+        }
+      '';
+    };
+  };
+  # Do not let a failed start configure the network, or a stop remove the
+  # default-deny input policy. The native reload replaces the table atomically.
+  systemd.services.systemd-networkd = {
+    requires = [ "nftables.service" ];
+    after = [ "nftables.service" ];
+  };
+  systemd.services.nftables.serviceConfig = {
+    ExecStartPost = lib.mkAfter [ enableForwarding ];
+    ExecStop = lib.mkForce (
+      pkgs.writeShellScript "router-stop-forwarding" ''
+        echo 0 > /proc/sys/net/ipv4/ip_forward
+      ''
+    );
+  };
+
+  # Keep the forwarding permit separate from observability. Notifications run
+  # after VIP installation, so even a new master must wait for state import.
+  # The TTL closes the gate if the checker hangs; the timer also heals reloads.
+  systemd.services.router-owner = lib.mkIf ha {
+    description = "Admit forwarding only on the synchronized VIP owner";
+    # The periodic run plus a VRRP notification can exceed the default
+    # five starts per ten seconds. Do not lose the path watcher on promotion.
+    startLimitIntervalSec = 0;
+    after = [ "nftables.service" ];
+    path = [
+      pkgs.iproute2
+      pkgs.nftables
+      pkgs.systemd
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      TimeoutStartSec = "2s";
+      CapabilityBoundingSet = [ "CAP_NET_ADMIN" ];
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      NoNewPrivileges = true;
+    };
+    script = ''
+      owns_all() {
+        test -f /run/router-ha/ready || return 1
+        systemctl is-active --quiet keepalived.service || return 1
+        ${each vips (s: ''
+          test -n "$(ip -4 -o addr show dev ${s.interface} to ${s.vip}/32)" || return 1
+        '')}
+      }
+      {
+        echo 'flush set inet router owner'
+        if owns_all; then
+          echo 'add element inet router owner { ${devices} }'
+        fi
+      } | nft -f -
+    '';
+  };
+  systemd.paths.router-owner = lib.mkIf ha {
+    wantedBy = [ "multi-user.target" ];
+    pathConfig.PathChanged = "/run/router-ha/ready";
+  };
+  systemd.timers.router-owner = lib.mkIf ha {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "1s";
+      OnUnitInactiveSec = "2s";
+      AccuracySec = "100ms";
+    };
+  };
+}

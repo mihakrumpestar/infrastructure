@@ -26,7 +26,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-11,171 non-blank lines, comments included and Markdown excluded.
+14,315 non-blank lines, comments included and Markdown excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -35,16 +35,16 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 | Component        |   Lines |
 |:-----------------|--------:|
-| flake.nix        |     129 |
-| modules/den.nix  |     116 |
-| modules/hosts    |     368 |
-| modules/system   |   2,785 |
-| modules/home     |   5,892 |
-| modules/users    |     234 |
-| modules (total)  |   9,395 |
+| flake.nix        |     141 |
+| modules/den.nix  |     123 |
+| modules/hosts    |     380 |
+| modules/system   |   5,901 |
+| modules/home     |   5,888 |
+| modules/users    |     235 |
+| modules (total)  |  12,527 |
 | packages (total) |     871 |
 | lib (total)      |     776 |
-| **Total**        |  11,171 |
+| **Total**        |  14,315 |
 
 </details>
 <!-- FAST_END -->
@@ -135,7 +135,6 @@ flowchart LR
         input_home_manager["home-manager"]:::input
         input_impermanence["impermanence"]:::input
         input_import_tree["import-tree"]:::input
-        input_infrastructure_secrets["infrastructure-secrets"]:::input
         input_lanzaboote["lanzaboote"]:::input
         input_mattpocock_skills["mattpocock-skills"]:::input
         input_multiverse["multiverse"]:::input
@@ -153,6 +152,7 @@ flowchart LR
         local_mutable_file["./lib/mutable-file"]:::local
         local_nomad["./packages/nomad"]:::local
         local_opencode_plugins["./lib/opencode-plugins"]:::local
+        local_secrets["secrets (Git submodule)"]:::local
         local_termix["./packages/termix"]:::local
         local_virtualhere["./packages/virtualhere"]:::local
     end
@@ -188,6 +188,27 @@ flowchart LR
         opt_plasma["plasma"]:::aspect
         opt_podman["podman"]:::aspect
         opt_virtualization["virtualization"]:::aspect
+        router_firewall["firewall"]:::aspect
+        router_ha["ha"]:::aspect
+        router_inspection["inspection"]:::aspect
+        router_module["module"]:::aspect
+        router_network["network"]:::aspect
+        router_services["services"]:::aspect
+        router_sqm["sqm"]:::aspect
+        router_tests["_tests"]:::aspect
+        router_tests_deployment["_tests/deployment"]:::aspect
+        router_tests_guest["_tests/guest"]:::aspect
+        router_tests_ha_recovery["_tests/ha-recovery"]:::aspect
+        router_tests_preflight["_tests/preflight"]:::aspect
+        router_tests_probe_failure["_tests/probe-failure"]:::aspect
+        router_tests_probe_isp["_tests/probe-isp"]:::aspect
+        router_tests_reflector["_tests/reflector"]:::aspect
+        router_tests_scenario["_tests/scenario"]:::aspect
+        router_tests_site["_tests/site"]:::aspect
+        router_trial["trial"]:::aspect
+        router_validate["validate"]:::aspect
+        router_wan["wan"]:::aspect
+        router["router"]:::aspect
         type_client["client"]:::aspect
         type_server["server"]:::aspect
         type_vm_guest["vm-guest"]:::aspect
@@ -228,8 +249,8 @@ flowchart LR
         host_personal_laptop_hardware["hardware"]:::config
         host_personal_workstation["personal-workstation"]:::hosts
         host_personal_workstation_hardware["hardware"]:::config
+        host_router_01["router-01"]:::hosts
         host_vm_01["vm-01"]:::hosts
-        host_vm_01_hardware["hardware"]:::config
     end
 
     subgraph Users[Users]
@@ -243,6 +264,7 @@ flowchart LR
     den --> host_mihakrumpestar_work_laptop
     den --> host_personal_laptop
     den --> host_personal_workstation
+    den --> host_router_01
     den --> host_vm_01
     den --> sys_core
     den --> sys_disks
@@ -284,7 +306,8 @@ flowchart LR
     host_personal_workstation --> opt_podman
     host_personal_workstation --> opt_virtualization
     host_personal_workstation --> type_client
-    host_vm_01 --> host_vm_01_hardware
+    host_router_01 --> router
+    host_router_01 --> type_vm_guest
     host_vm_01 --> opt_nomad
     host_vm_01 --> type_server
     host_vm_01 --> type_vm_guest
@@ -295,7 +318,6 @@ flowchart LR
     input_home_manager --> flake
     input_impermanence --> flake
     input_import_tree --> flake
-    input_infrastructure_secrets --> flake
     input_lanzaboote --> flake
     input_mattpocock_skills --> flake
     input_multiverse --> flake
@@ -313,11 +335,25 @@ flowchart LR
     local_mutable_file --> flake
     local_nomad --> flake
     local_opencode_plugins --> flake
+    local_secrets --> flake
     local_termix --> flake
     local_virtualhere --> flake
     opt_docker --> opt_container_runtime
     opt_nomad --> opt_podman
     opt_podman --> opt_container_runtime
+    router --> router_module
+    router_module --> router_firewall
+    router_module --> router_ha
+    router_module --> router_inspection
+    router_module --> router_network
+    router_module --> router_services
+    router_module --> router_sqm
+    router_module --> router_trial
+    router_module --> router_wan
+    router_tests --> router_module
+    router_tests_deployment --> router_tests_guest
+    router_tests_deployment --> router_tests_probe_isp
+    router_tests_guest --> router_module
     sys_disks --> sys_disks_guest
     sys_disks --> sys_disks_physical
     sys_shell --> sys_shell_fonts
@@ -354,6 +390,7 @@ flowchart LR
 ```text
 infrastructure/
 ├── flake.nix, flake.lock          # Flake entry point and pinned inputs
+├── .gitmodules, secrets/          # Private Git submodule, pinned by the parent commit
 ├── devenv.nix, Taskfile.yml       # Tooling shell and tasks (generate, ci)
 ├── modules/                       # Den aspects
 │   ├── den.nix                    # Host declarations and aspect composition
@@ -368,6 +405,27 @@ infrastructure/
 ├── decommissioned/                # Retired host configs
 └── generated/                     # Timestamped run artifacts (gitignored)
 ```
+
+## Clone and update
+
+Fleet builds require the private `secrets/` submodule. Choose one clone command:
+
+```sh
+# Owner
+git clone --recurse-submodules git@github-personal:mihakrumpestar/infrastructure.git
+# Everyone else
+git clone https://github.com/mihakrumpestar/infrastructure.git
+```
+
+From `infrastructure/`, save local changes in both repositories before updating:
+
+```sh
+git pull --ff-only --no-recurse-submodules
+# Only with private access, including after a nonrecursive clone
+git submodule update --init --checkout -- secrets
+```
+
+Panix reads tracked edits directly. Publish private changes first, then `git add -- secrets` in the parent. No `flake.lock` update is needed.
 
 ## TODO
 

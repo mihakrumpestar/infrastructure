@@ -1,4 +1,6 @@
 let
+  # Set to false to use Panix's default `nix build` without the upload hook.
+  enableCacheUpload = false;
   keyPath = "/tmp/disko-encryption-password.txt";
 
   # The host running Panix builds every target. Only cache builders have
@@ -15,7 +17,12 @@ let
     "panix-build"
   ];
 
-  withCacheUpload = _: machine: machine // { nix.buildCommand = buildCommand; };
+  withCacheUpload =
+    _: machine:
+    machine
+    // {
+      nix.buildCommand = if enableCacheUpload then buildCommand else null;
+    };
 
   encryptedMachine = hooks: {
     bootstrap = {
@@ -40,7 +47,8 @@ in
   };
 
   fleet.infrastructure = {
-    url = ".";
+    # Read the initialized worktree even when only the private checkout changed.
+    url = "git+file://${toString ./.}?submodules=1";
     nixosConfigurations = builtins.mapAttrs withCacheUpload {
       # For these three machines, enroll FIDO2 interactively after reboot:
       # systemd-cryptenroll --fido2-device=auto --fido2-with-client-pin=no --fido2-with-user-presence=yes --wipe-slot=all /dev/nvme0n1p2
@@ -49,6 +57,7 @@ in
       mihakrumpestar-work-laptop = encryptedMachine [ ];
 
       vm-01 = { };
+      router-01.autoRollback = true;
 
       kiosk = encryptedMachine [ (enrollTpm "/dev/nvme0n1p2") ];
     };

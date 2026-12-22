@@ -358,22 +358,6 @@
         "type": "github"
       }
     },
-    "infrastructure-secrets": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797544411,
-        "narHash": "sha256-sZefnG4rHPlCeaB5PrydnGfTSbed8f3VC9LDBp7tqR4=",
-        "owner": "mihakrumpestar",
-        "repo": "infrastructure-secrets",
-        "rev": "dfc38b3d8d586687c6899b2cf2985c68b8c315dd",
-        "type": "github"
-      },
-      "original": {
-        "owner": "mihakrumpestar",
-        "repo": "infrastructure-secrets",
-        "type": "github"
-      }
-    },
     "lanzaboote": {
       "inputs": {
         "crane": "crane",
@@ -749,7 +733,6 @@
         "home-manager": "home-manager",
         "impermanence": "impermanence",
         "import-tree": "import-tree",
-        "infrastructure-secrets": "infrastructure-secrets",
         "lanzaboote": "lanzaboote",
         "mattpocock-skills": "mattpocock-skills",
         "multiverse": "multiverse",

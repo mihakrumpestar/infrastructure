@@ -2,6 +2,7 @@
   description = "deployment flake";
 
   inputs = {
+    self.submodules = true;
 
     # DeterminateSystems/nixpkgs-weekly updates weekly with 1 week cooldown period, to mitigate supply chain attacks
     nixpkgs.url = "https://flakehub.com/f/DeterminateSystems/nixpkgs-weekly/0.1"; # github:NixOS/nixpkgs/nixos-unstable
@@ -137,26 +138,36 @@
       url = "github:cloudflare/security-audit-skill";
       flake = false;
     };
-
-    # Secrets
-
-    infrastructure-secrets = {
-      url = "github:mihakrumpestar/infrastructure-secrets";
-      flake = false;
-    };
   };
 
   outputs =
     inputs:
     let
+      # The gitlink pins the private checkout. Give it its own source path so
+      # unrelated public edits don't invalidate every private reference.
+      privateRoot =
+        if builtins.pathExists ./secrets/secrets/data.nix then
+          builtins.path {
+            path = ./secrets;
+            name = "source";
+          }
+        else
+          throw "Missing private configuration. Run git submodule update --init -- secrets in an authorized checkout.";
+
       den =
         (inputs.nixpkgs.lib.evalModules {
           modules = [ (inputs.import-tree ./modules) ];
-          specialArgs.inputs = inputs;
+          specialArgs = {
+            inputs = inputs // {
+              infrastructure-secrets = privateRoot;
+            };
+            # SOPS manifests should reference the encrypted file, not its entire repository.
+            sopsFile = tier: builtins.path { path = "${privateRoot}/secrets/sops/${tier}.yaml"; };
+          };
         }).config;
     in
     {
-      inherit (den.flake) nixosConfigurations;
+      inherit (den.flake) nixosConfigurations checks;
       packages.x86_64-linux.nomad = inputs.nomad.packages.x86_64-linux.default;
     };
 }

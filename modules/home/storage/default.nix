@@ -1,11 +1,8 @@
 {
   home,
-  inputs,
+  sopsFile,
   ...
 }:
-let
-  secretsDir = inputs.infrastructure-secrets;
-in
 {
   home.storage = {
     includes = [
@@ -20,7 +17,7 @@ in
       {
         # Shared by bisync and the default mount template.
         sops.secrets.rclone_conf = {
-          sopsFile = "${secretsDir}/secrets/sops/krumpy-miha.yaml";
+          sopsFile = sopsFile "krumpy-miha";
           key = "krumpy-miha/rclone_conf";
           path = "${config.xdg.configHome}/rclone/rclone.conf";
         };

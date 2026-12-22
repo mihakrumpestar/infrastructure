@@ -1,7 +1,4 @@
-{ inputs, ... }:
-let
-  secretsDir = inputs.infrastructure-secrets;
-in
+{ sopsFile, ... }:
 {
   home.kiosk-brightness = {
     homeManager =
@@ -24,7 +21,7 @@ in
       in
       {
         sops.secrets.brightness_env = {
-          sopsFile = "${secretsDir}/secrets/sops/home-network.yaml";
+          sopsFile = sopsFile "home-network";
           key = "kiosk/brightness_env";
         };
 

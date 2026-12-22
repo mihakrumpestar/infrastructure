@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, sopsFile, ... }:
 let
   secretsDir = inputs.infrastructure-secrets;
   data = import "${secretsDir}/secrets/data.nix";
@@ -24,7 +24,7 @@ in
             lib.mapAttrs' (
               ap: _:
               lib.nameValuePair "${ap}_psk" {
-                sopsFile = "${secretsDir}/secrets/sops/home-network.yaml";
+                sopsFile = sopsFile "home-network";
                 key = "wifi/${ap}/psk";
               }
             ) wifi

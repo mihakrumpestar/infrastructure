@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, sopsFile, ... }:
 {
   home.llm-ui = {
     homeManager =
@@ -54,7 +54,7 @@
           url = "https://console.nace.ai/v1/systemone";
           model = "drex-latest";
           credentials = {
-            sopsFile = "${inputs.infrastructure-secrets}/secrets/sops/krumpy-miha.yaml";
+            sopsFile = sopsFile "krumpy-miha";
             key = "llm/openchamber_drex_api_key";
           };
         };

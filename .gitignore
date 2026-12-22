@@ -13,5 +13,7 @@ generated/
 .devenv/
 .pre-commit-config.yaml
 
-# Private secrets repo checked out as a repo
-secrets/
+# Only the gitlink belongs in this repo, never a plain copy of the checkout.
+/secrets/
+
+.slim/deepwork/

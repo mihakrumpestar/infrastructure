@@ -16,7 +16,7 @@ from dataclasses import dataclass, field, fields
 from functools import cache
 from pathlib import Path
 
-from .util import REPO_ROOT, Stage, Timing, nix_eval_json, nix_eval_raw, run
+from .util import LOCAL_FLAKE, REPO_ROOT, Stage, Timing, nix_eval_json, nix_eval_raw, run
 
 README_PATH = REPO_ROOT / "README.md"
 #: Committed chart directory (the four SVGs the README references).
@@ -165,7 +165,7 @@ def _build_toplevel(host: str) -> tuple[str | None, str | None]:
         [
             "nix",
             "build",
-            f"git+file://{REPO_ROOT}#nixosConfigurations.{host}.config.system.build.toplevel",
+            f"{LOCAL_FLAKE}#nixosConfigurations.{host}.config.system.build.toplevel",
             "--no-link",
             "--print-out-paths",
         ]

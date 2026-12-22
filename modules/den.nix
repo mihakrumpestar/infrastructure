@@ -6,6 +6,7 @@
 {
   imports = [
     inputs.den.flakeModule
+    inputs.den.flakeOutputs.checks
   ];
 
   den.hosts.x86_64-linux = {
@@ -27,6 +28,13 @@
     vm-01 = {
       includes = [ den.aspects.vm-01 ];
       users.admin = { };
+    };
+
+    router-01 = {
+      includes = [ den.aspects.router-01 ];
+      users.admin = { };
+      # The gateway owns its interfaces, routing and firewall.
+      excludes = [ den.aspects.networking ];
     };
 
     kiosk = {

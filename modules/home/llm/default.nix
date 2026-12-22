@@ -1,4 +1,9 @@
-{ home, inputs, ... }:
+{
+  home,
+  inputs,
+  sopsFile,
+  ...
+}:
 {
   home.llm = {
     includes = [
@@ -10,7 +15,7 @@
       imports = [ "${inputs.infrastructure-secrets}/modules/home/opencode.nix" ];
 
       sops.secrets.llm_agent_env = {
-        sopsFile = "${inputs.infrastructure-secrets}/secrets/sops/krumpy-miha.yaml";
+        sopsFile = sopsFile "krumpy-miha";
         key = "llm/agent_env";
       };
     };

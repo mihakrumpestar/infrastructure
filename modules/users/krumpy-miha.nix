@@ -1,6 +1,7 @@
 {
   home,
   inputs,
+  sopsFile,
   ...
 }:
 let
@@ -72,7 +73,7 @@ in
         ];
 
         sops.secrets."pam_u2f" = {
-          sopsFile = "${inputs.infrastructure-secrets}/secrets/sops/krumpy-miha.yaml";
+          sopsFile = sopsFile "krumpy-miha";
           key = "krumpy-miha/pam_u2f";
           # kscreenlocker's PAM worker runs as the logged-in user (no setuid in that path) and
           # pam_u2f opens the authfile with its own euid, so uid 1000 needs read access; it gets

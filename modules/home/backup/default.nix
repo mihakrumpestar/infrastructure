@@ -1,7 +1,4 @@
-{ inputs, ... }:
-let
-  secretsDir = inputs.infrastructure-secrets;
-in
+{ sopsFile, ... }:
 {
   home.backup = {
     homeManager =
@@ -36,7 +33,7 @@ in
         };
 
         sops.secrets.backups_password = {
-          sopsFile = "${secretsDir}/secrets/sops/krumpy-miha.yaml";
+          sopsFile = sopsFile "krumpy-miha";
           key = "krumpy-miha/backups_password";
         };
 

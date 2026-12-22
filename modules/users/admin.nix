@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ sopsFile, ... }:
 {
   den.aspects.admin = {
     nixos =
@@ -10,7 +10,7 @@
       {
         # Only the servers run this aspect, so only they receive the hash.
         sops.secrets.admin_hashedPassword = {
-          sopsFile = "${inputs.infrastructure-secrets}/secrets/sops/servers.yaml";
+          sopsFile = sopsFile "servers";
           key = "admin/hashed_password";
           neededForUsers = true;
         };

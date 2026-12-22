@@ -1,0 +1,202 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  inherit (lib) mkOption types;
+  r = config.my.router;
+  iface = types.strMatching "[a-zA-Z][a-zA-Z0-9._-]{0,14}";
+  octet = "(0|[1-9][0-9]?|1[0-9]{2}|2[0-4][0-9]|25[0-5])";
+  ipPattern = "${octet}([.]${octet}){3}";
+  ip = types.strMatching ipPattern;
+  name = types.strMatching "[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?";
+  mac = types.strMatching "([0-9a-f]{2}:){5}[0-9a-f]{2}";
+  unicastMac = types.strMatching "[0-9a-f][02468ace](:[0-9a-f]{2}){5}";
+  required = type: mkOption { inherit type; };
+  defaulted = type: default: mkOption { inherit type default; };
+  nodes = types.submodule {
+    options = {
+      router-01 = required ip;
+      router-02 = required ip;
+    };
+  };
+  segment = {
+    subnet = required (types.strMatching "${ipPattern}/([1-9]|[12][0-9]|30)");
+    addresses = required nodes;
+  };
+  tagged = {
+    interface = required iface;
+    vlan = required (types.ints.between 1 4094);
+  };
+  uplink = types.submodule (
+    { config, ... }: {
+      options = segment // {
+        addresses = defaulted (types.nullOr nodes) null;
+        gateway = required ip;
+        vip = required ip;
+        source = mkOption {
+          type = ip;
+          readOnly = true;
+          default = if config.addresses == null then config.vip else config.addresses.${r.node};
+        };
+      };
+    }
+  );
+  dhcp = types.submodule {
+    options = {
+      start = required ip;
+      end = required ip;
+      reservations = defaulted (types.listOf (
+        types.submodule {
+          options = {
+            mac = required mac;
+            ip = required ip;
+            hostname = required name;
+          };
+        }
+      )) [ ];
+    };
+  };
+  zone = types.submodule {
+    options = segment // {
+      interface = defaulted iface r.lan;
+      vlan = defaulted (types.nullOr (types.ints.between 1 4094)) null;
+      vip = required ip;
+      management = defaulted types.bool false;
+      internet = defaulted types.bool false;
+      dhcp = defaulted (types.nullOr dhcp) null;
+    };
+  };
+in
+{
+  imports = [
+    ./_network.nix
+    ./_firewall.nix
+    ./_sqm.nix
+    ./_wan.nix
+    ./_services.nix
+    ./_ha.nix
+    ./_inspection.nix
+    ./_trial.nix
+  ];
+
+  options.my.router = {
+    mode = mkOption {
+      type = types.enum [
+        "standalone"
+        "ha"
+      ];
+      default = "standalone";
+      description = "Standalone owns its gateway addresses directly. HA uses VRRP, a dedicated sync VLAN and per-node probe addresses.";
+    };
+    node = mkOption {
+      type = types.enum [
+        "router-01"
+        "router-02"
+      ];
+      default = config.networking.hostName;
+    };
+    wan = defaulted iface "wan0";
+    lan = defaulted iface "lan0";
+    macAddresses = defaulted (types.nullOr (
+      types.submodule {
+        options = {
+          wan = required unicastMac;
+          lan = required unicastMac;
+        };
+      }
+    )) null;
+    uplinks = required (
+      types.submodule {
+        options = {
+          fiber = required uplink;
+          lte = required uplink;
+        };
+      }
+    );
+    zones = required (types.attrsOf zone);
+    fiberSqm = defaulted (types.nullOr (
+      types.submodule {
+        options = {
+          downloadKbit = required types.ints.positive;
+          uploadKbit = required types.ints.positive;
+        };
+      }
+    )) null;
+    sync = defaulted (types.nullOr (types.submodule { options = segment // tagged; })) null;
+    targets = defaulted (types.listOf ip) [
+      "1.1.1.1"
+      "9.9.9.9"
+    ];
+    # Only enable when the configured probe targets serve DNS over UDP and TCP.
+    dnsProbes = defaulted types.bool false;
+    failureRounds = defaulted (types.ints.between 1 60) 3;
+    recoverySeconds = defaulted (types.ints.between 1 3600) 30;
+    # Empty means the entire management zone, never another zone or WAN.
+    administrators = defaulted (types.listOf ip) [ ];
+    blockedDomains = defaulted (types.listOf (types.strMatching "[a-z0-9]([a-z0-9.-]*[a-z0-9])?")) [ ];
+    blockedAddresses = defaulted (types.listOf ip) [ ];
+    inspection = defaulted (types.enum [
+      "off"
+      "alert"
+      "block"
+    ]) "off";
+    rulesFile = defaulted (types.nullOr types.path) null;
+    inspectSids = defaulted (types.listOf types.ints.positive) [ ];
+    # Explicit, directional exceptions. Return traffic uses connection state.
+    permits = defaulted (types.listOf (
+      types.submodule {
+        options = {
+          from = required name;
+          to = required name;
+          protocol = required (
+            types.enum [
+              "tcp"
+              "udp"
+            ]
+          );
+          port = required types.port;
+          destination = required ip;
+        };
+      }
+    )) [ ];
+  };
+
+  config.assertions =
+    import ./_validate.nix { inherit lib r; }
+    ++ lib.optional (r.macAddresses != null) {
+      assertion =
+        r.macAddresses.wan != r.macAddresses.lan
+        && !(builtins.elem "00:00:00:00:00:00" (builtins.attrValues r.macAddresses));
+      message = "Router WAN and LAN need distinct, nonzero unicast MAC addresses.";
+    };
+  config.systemd.network.links = lib.mkIf (r.macAddresses != null) {
+    "10-router-wan" = {
+      matchConfig.MACAddress = r.macAddresses.wan;
+      linkConfig.Name = r.wan;
+    };
+    "10-router-lan" = {
+      matchConfig.MACAddress = r.macAddresses.lan;
+      linkConfig.Name = r.lan;
+    };
+  };
+  # A first-boot crash can leave nonempty but unreadable host keys. The
+  # generator skips those on reboot. Flush once after key generation,
+  # before sshd offers the new identity to management clients.
+  config.systemd.services.sshd-keygen.postStart = lib.mkIf config.services.openssh.generateHostKeys ''
+    ${pkgs.coreutils}/bin/sync -f /etc/ssh
+  '';
+  config.services.openssh = {
+    enable = true;
+    openFirewall = lib.mkForce false;
+    ports = lib.mkForce [ 22222 ];
+    settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "prohibit-password";
+      X11Forwarding = false;
+    };
+  };
+}

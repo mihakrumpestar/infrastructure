@@ -17,10 +17,6 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).parent.parent
 
-# Local (non-remote) flake input URL prefixes: in-repo relative, sibling
-# absolute path:, and relative git+file forms.
-LOCAL_PREFIXES = ("./", "path:", "git+file:./", "git+file:../")
-
 README_PATH = REPO_ROOT / "README.md"
 GENERATED_DIR = REPO_ROOT / "generated"
 DEPS_START = "<!-- DEPS_START -->"
@@ -44,17 +40,7 @@ EXCLUDE_DIRS = {
 }
 
 # Maps system category dir -> mermaid ID prefix and label style
-SYS_PREFIX = {"default": "sys", "optional": "opt", "type": "type"}
-
-def _local_label(url):
-    """Human label for a local input URL: relative to the repo where possible."""
-    if url.startswith("path:"):
-        p = url[len("path:") :]
-        try:
-            return os.path.relpath(p, REPO_ROOT)
-        except ValueError:
-            return os.path.basename(p)
-    return re.sub(r"^git\+file:", "", url)
+SYS_PREFIX = {"default": "sys", "optional": "opt", "type": "type", "router": "router"}
 
 def find_nix_files():
     files = []
@@ -136,6 +122,8 @@ def node_id_and_label(path):
         prefix = SYS_PREFIX.get(p[2], "sys")
         if len(p) == 4:
             stem = _stem(p, 3)
+            if p[2] == "router" and stem == "default":
+                return prefix, "router"
             return (prefix, stem) if stem == "default" else (f"{prefix}_{_sid(stem)}", stem)
         if len(p) == 5:
             parent, stem = p[3], _stem(p, 4)
@@ -262,28 +250,18 @@ def extract_raw_imports(content, file_path):
 
 def get_flake_inputs():
     try:
-        r = subprocess.run(
-            ["nix", "flake", "metadata", "--json"],
-            capture_output=True,
-            text=True,
-            cwd=REPO_ROOT,
-        )
-        if r.returncode != 0:
-            return [], {}
-        data = json.loads(r.stdout)
-        fc = (REPO_ROOT / "flake.nix").read_text()
-        external, local = set(), {}
-        for name in data.get("locks", {}).get("nodes", {}):
-            if name == "root":
+        # Public docs must be reproducible without fetching the private submodule.
+        lock = json.loads((REPO_ROOT / "flake.lock").read_text())
+        external, local = set(), {"secrets": "secrets (Git submodule)"}
+        nodes = lock["nodes"]
+        for name, ref in nodes[lock["root"]]["inputs"].items():
+            # A follows reference is a list of input names, not a node ID.
+            if not isinstance(ref, str):
                 continue
-            match = re.search(rf'{name}\.url\s*=\s*"([^"]+)"', fc) or re.search(
-                rf'{name}\s*=\s*\{{[^}}]*url\s*=\s*"([^"]+)"[^}}]*\}}',
-                fc,
-                re.DOTALL,
-            )
-            if match and match.group(1).startswith(LOCAL_PREFIXES):
-                local[name] = match.group(1)
-            elif match or re.search(rf"^\s*{name}\s*[.{{=]", fc, re.MULTILINE):
+            source = nodes[ref]["original"]
+            if source["type"] == "path":
+                local[name] = source["path"]
+            else:
                 external.add(name)
         return sorted(external), local
     except Exception as e:
@@ -382,7 +360,7 @@ def generate_mermaid(deps, aspect_info, all_files):
             "Inputs[Inputs]",
             [(f"input_{_sid(n)}", n, "input") for n in ext_inputs]
             + [
-                (f"local_{_sid(n)}", _local_label(p), "local")
+                (f"local_{_sid(n)}", p, "local")
                 for n, p in sorted(local_inputs.items())
             ],
         ),
@@ -481,9 +459,7 @@ def export_diagram(mermaid, output):
         handle.write(content)
         tmp = handle.name
     try:
-        cmd = [mmdc, "-i", tmp, "-o", str(output), "-b", "white", "-s", "4", "-w", "4096"]
-        if output.suffix == ".pdf":
-            cmd.append("-f")
+        cmd = [mmdc, "-i", tmp, "-o", str(output), "-b", "white", "-s", "4"]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:
             print(
