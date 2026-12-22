@@ -1,6 +1,6 @@
 let
   # Set to false to use Panix's default `nix build` without the upload hook.
-  enableCacheUpload = false;
+  enableCacheUpload = true;
   keyPath = "/tmp/disko-encryption-password.txt";
 
   # The host running Panix builds every target. Only cache builders have
