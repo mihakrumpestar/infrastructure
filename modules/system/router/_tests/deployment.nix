@@ -29,6 +29,28 @@ pkgs.testers.runNixOSTest {
   nodes = {
     router = {
       imports = [ (import ./guest.nix r) ];
+      virtualisation.memorySize = 4096;
+      # Use deterministic names for precedence tests alongside the real RPZs.
+      my.router = {
+        dnsOverrides = {
+          "apps.forward.example.org" = "192.0.2.10";
+          "special.apps.forward.example.org" = "192.0.2.11";
+        };
+        allowedDomains = [
+          "safe.forward.example.org"
+          "*.safe.forward.example.org"
+        ];
+        dnsPolicyZones.fixture = pkgs.writeText "dns-policy-fixture.rpz" ''
+          $TTL 60
+          @ SOA localhost. root.localhost. 1 60 60 3600 60
+          @ NS localhost.
+          ads.forward.example.org CNAME .
+          track.forward.example.org CNAME .
+          *.track.forward.example.org CNAME .
+          safe.forward.example.org CNAME .
+          *.safe.forward.example.org CNAME .
+        '';
+      };
       # Only the isolated ISP's synthetic records are unsigned.
       services.unbound.settings.server.domain-insecure = [ "forward.example.org." ];
       environment.systemPackages = [
@@ -188,11 +210,52 @@ pkgs.testers.runNixOSTest {
     lease = ip_interface(client.succeed("ip -4 -o address show dev eth1 scope global").split()[3])
     assert lease.network == ip_network("${zone.subnet}"), lease
     assert ip_address("${zone.dhcp.start}") <= lease.ip <= ip_address("${zone.dhcp.end}"), lease
+    # Full threat and content zones load before Unbound signals readiness.
+    router.wait_for_unit("unbound.service", timeout=timedelta(seconds=90))
     client.succeed(
         "dig +short @${zone.vip} router.home.arpa | grep -Fx ${zone.vip}",
         "nc -zw 3 ${zone.addresses.router-01} 22222",
     )
     client.fail("nc -zw 2 ${zone.addresses.router-01} 9100")
+    with subtest("split DNS suppresses public service hints and applies the closest override"):
+        query = "dig -r +tries=1 +time=3 @${zone.vip}"
+        for transport in ("+tcp", "+notcp"):
+            for label, address in [("apps", "192.0.2.10"), ("web.apps", "192.0.2.10"),
+                                   ("special.apps", "192.0.2.11")]:
+                name = f"{label}.forward.example.org."
+                assert client.succeed(f"{query} {transport} +short {name} A").strip() == address
+                for kind in ("AAAA", "HTTPS", "SVCB"):
+                    answer = client.succeed(f"{query} {transport} {name} {kind}")
+                    assert "status: NOERROR" in answer and "ANSWER: 0," in answer, answer
+
+    with subtest("pinned DNS policies block names while allowing explicit exceptions"):
+        for label in ("ads", "track", "img.track"):
+            answer = client.succeed(f"{query} {label}.forward.example.org. A")
+            assert "status: NXDOMAIN" in answer, answer
+        for label in ("safe", "img.safe"):
+            answer = client.succeed(f"{query} +short {label}.forward.example.org. A")
+            assert answer.strip() == "192.0.2.53", answer
+
+    with subtest("each deployed feed blocks both the listed name and its children"):
+        # The isolated ISP refuses unknown names, so a missed block cannot
+        # accidentally pass as an upstream NXDOMAIN.
+        zones = router.succeed(
+            "awk '/^rpz:/{rpz=1} rpz && / name:/{name=$2} rpz && / zonefile:/{print name,$2;rpz=0}' "
+            "/etc/unbound/unbound.conf"
+        )
+        files = dict(line.split() for line in zones.splitlines())
+        for zone in ("urlhaus", "list-pro", "list-tif-1", "list-tif-2", "list-gambling", "list-nsfw"):
+            path = files[f"{zone}.rpz."]
+            name = router.succeed(
+                f"awk '$1 ~ /^[a-z]/ && $2 == \"CNAME\" && $3 == \".\" {{print $1; exit}}' {path}"
+            ).strip()
+            assert name and all(c.isalnum() or c in ".-_" for c in name), zone
+            for prefix in ("", "child."):
+                answer = client.succeed(f"{query} {prefix}{name}. A")
+                assert "status: NXDOMAIN" in answer, zone
+        print(router.succeed("grep -E 'MemTotal|MemAvailable|SwapTotal' /proc/meminfo; "
+                             "systemctl show unbound -p MemoryCurrent -p MemoryPeak"))
+
     with subtest("LAN DNS works through either forwarder alone"):
         isp.wait_for_unit("unbound.service", timeout=timeout)
         isp.succeed("nft add table inet forwarders",

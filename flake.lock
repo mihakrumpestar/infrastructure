@@ -174,6 +174,38 @@
         "type": "github"
       }
     },
+    "dns-adguard": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798038624,
+        "narHash": "sha256-DRpsDROFFPfJ8gEEf/Pqk4vvB+z9bEmcMQwBozx9psA=",
+        "owner": "AdguardTeam",
+        "repo": "HostlistsRegistry",
+        "rev": "cab9baa168ac1bbe109be69e1a7c0cb5d9d9f332",
+        "type": "github"
+      },
+      "original": {
+        "owner": "AdguardTeam",
+        "repo": "HostlistsRegistry",
+        "type": "github"
+      }
+    },
+    "dns-hagezi": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798039377,
+        "narHash": "sha256-A8IYKjtm2diKxIKv6YVWi1Ekal5CAj4dWejcy+MIQeM=",
+        "owner": "hagezi",
+        "repo": "dns-blocklists",
+        "rev": "45ea1e0dac84c12ea3ff296f9fa94536487336f6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hagezi",
+        "repo": "dns-blocklists",
+        "type": "github"
+      }
+    },
     "firefox-gnome-theme": {
       "flake": false,
       "locked": {
@@ -730,6 +762,8 @@
         "browser-harness-js": "browser-harness-js",
         "den": "den",
         "disko": "disko",
+        "dns-adguard": "dns-adguard",
+        "dns-hagezi": "dns-hagezi",
         "home-manager": "home-manager",
         "impermanence": "impermanence",
         "import-tree": "import-tree",

@@ -26,7 +26,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-14,334 non-blank lines, comments included and Markdown excluded.
+14,506 non-blank lines, comments included and Markdown excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -35,16 +35,16 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 | Component        |   Lines |
 |:-----------------|--------:|
-| flake.nix        |     130 |
+| flake.nix        |     139 |
 | modules/den.nix  |     123 |
-| modules/hosts    |     380 |
-| modules/system   |   5,933 |
+| modules/hosts    |     404 |
+| modules/system   |   6,072 |
 | modules/home     |   5,886 |
 | modules/users    |     235 |
-| modules (total)  |  12,557 |
+| modules (total)  |  12,720 |
 | packages (total) |     871 |
 | lib (total)      |     776 |
-| **Total**        |  14,334 |
+| **Total**        |  14,506 |
 
 </details>
 <!-- FAST_END -->
@@ -132,6 +132,8 @@ flowchart LR
         input_browser_harness_js["browser-harness-js"]:::input
         input_den["den"]:::input
         input_disko["disko"]:::input
+        input_dns_adguard["dns-adguard"]:::input
+        input_dns_hagezi["dns-hagezi"]:::input
         input_home_manager["home-manager"]:::input
         input_impermanence["impermanence"]:::input
         input_import_tree["import-tree"]:::input
@@ -315,6 +317,8 @@ flowchart LR
     input_browser_harness_js --> flake
     input_den --> flake
     input_disko --> flake
+    input_dns_adguard --> flake
+    input_dns_hagezi --> flake
     input_home_manager --> flake
     input_impermanence --> flake
     input_import_tree --> flake

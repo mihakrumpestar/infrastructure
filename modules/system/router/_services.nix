@@ -60,6 +60,40 @@ let
     }) nodes;
   };
   record = name: ip: ''"${name}.home.arpa. IN A ${ip}"'';
+  filtering = r.dnsPolicyZones != { } || r.urlhausFile != null;
+  # RPZ owners are relative to the policy zone, not absolute DNS names.
+  header = ''
+    $TTL 1800
+    @ IN SOA localhost. root.localhost. 1 60 60 3600 60
+    @ IN NS localhost.
+  '';
+  allow = pkgs.writeText "router-allow.rpz" (
+    header
+    + lib.concatMapStringsSep "\n" (domain: "${domain} CNAME rpz-passthru.") (
+      lib.unique r.allowedDomains
+    )
+    + "\n"
+  );
+  # Only URLhaus needs converting. Reject a changed feed format rather than
+  # interpreting arbitrary Adblock syntax as DNS records.
+  urlhaus = pkgs.runCommand "router-urlhaus.rpz" { source = r.urlhausFile; } ''
+    export LC_ALL=C
+    cat > "$out" <<'ZONE'
+    ${header}
+    ZONE
+    ${pkgs.gawk}/bin/gawk '
+      /^!|^[[:space:]]*$/ { next }
+      match($0, /^\|\|([a-zA-Z0-9_-]{1,63}(\.[a-zA-Z0-9_-]{1,63})+)\^$/, rule) && length(rule[1]) <= 235 {
+        domain = tolower(rule[1])
+        print domain " CNAME ."
+        print "*." domain " CNAME ."
+        count++
+        next
+      }
+      { print "Invalid URLhaus rule on line " NR > "/dev/stderr"; exit 1 }
+      END { if (!count) exit 1 }
+    ' "$source" >> "$out"
+  '';
 in
 {
   services.kea.dhcp4 = {
@@ -119,6 +153,22 @@ in
 
   services.unbound = {
     enable = true;
+    # The first matching policy wins, including PASSTHRU. Local zones are
+    # answered before either policy. No runtime transfers or list downloads.
+    settings.rpz = lib.mkIf filtering (
+      lib.optional (r.allowedDomains != [ ]) {
+        name = "allow.rpz.";
+        zonefile = "${allow}";
+      }
+      ++ lib.optional (r.urlhausFile != null) {
+        name = "urlhaus.rpz.";
+        zonefile = "${urlhaus}";
+      }
+      ++ lib.mapAttrsToList (name: file: {
+        name = "list-${name}.rpz.";
+        zonefile = "${file}";
+      }) r.dnsPolicyZones
+    );
     # WAN probe targets can change independently of the recursive resolvers.
     settings.forward-zone = [
       {
@@ -131,6 +181,7 @@ in
       }
     ];
     settings.server = {
+      module-config = lib.mkIf filtering ''"respip validator iterator"'';
       do-ip6 = false;
       ip-freebind = true;
       interface = [
@@ -143,13 +194,19 @@ in
       access-control = [ "127.0.0.1/32 allow" ] ++ map (z: "${z.subnet} allow") zones;
       local-zone = [
         ''"home.arpa." static''
+        # The old conditional forwarder for this suffix was our own VIP.
+        ''"localdomain." static''
       ]
+      ++ lib.mapAttrsToList (domain: _: ''"${domain}." redirect'') r.dnsOverrides
       ++ map (domain: ''"${domain}." always_nxdomain'') (lib.unique r.blockedDomains);
       local-data = [
         (record "router" management.vip)
       ]
       ++ map (name: record name management.addresses.${name}) nodes
       ++ lib.mapAttrsToList (name: z: record name z.vip) r.zones
+      # Redirect answers missing types (notably AAAA and HTTPS) with NODATA
+      # instead of mixing the LAN address with public proxy metadata.
+      ++ lib.mapAttrsToList (domain: addr: ''"${domain}. 300 IN A ${addr}"'') r.dnsOverrides
       ++ lib.concatMap (z: map (host: record host.hostname host.ip) z.dhcp.reservations) clients;
     };
   };

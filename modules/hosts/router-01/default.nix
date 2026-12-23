@@ -1,6 +1,13 @@
-{ den, secrets, ... }:
+{
+  den,
+  inputs,
+  secrets,
+  ...
+}:
 let
   data = (import "${secrets}/secrets/data.nix").root;
+  # Pin only each selected RPZ file in the router closure.
+  hagezi = name: builtins.path { path = "${inputs.dns-hagezi}/rpz/${name}.txt"; };
 in
 {
   den.aspects.router-01 = {
@@ -24,7 +31,25 @@ in
 
       my.router = {
         mode = "standalone";
-        inherit (data.router-01) macAddresses uplinks zones;
+        inherit (data.router-01)
+          macAddresses
+          uplinks
+          zones
+          dnsOverrides
+          blockedDomains
+          allowedDomains
+          ;
+        urlhausFile = builtins.path { path = "${inputs.dns-adguard}/assets/filter_11.txt"; };
+        dnsPolicyZones = {
+          pro = hagezi "pro";
+          # Full TIF is published as two complementary zones.
+          tif-1 = hagezi "tif-1";
+          tif-2 = hagezi "tif-2";
+
+          # Independent content policies, not part of ad or threat filtering.
+          gambling = hagezi "gambling";
+          nsfw = hagezi "nsfw";
+        };
 
         dnsProbes = true;
         fiberSqm = {

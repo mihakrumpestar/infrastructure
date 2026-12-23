@@ -77,6 +77,17 @@
     # Keep its own nixpkgs
     openchamber.url = "github:openchamber/openchamber";
 
+    # DNS blocklists
+    dns-adguard = {
+      url = "github:AdguardTeam/HostlistsRegistry";
+      flake = false;
+    };
+
+    dns-hagezi = {
+      url = "github:hagezi/dns-blocklists";
+      flake = false;
+    };
+
     # Local
 
     #consul-cni.url = "./packages/consul-cni";

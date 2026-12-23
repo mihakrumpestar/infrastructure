@@ -12,6 +12,8 @@ let
   ipPattern = "${octet}([.]${octet}){3}";
   ip = types.strMatching ipPattern;
   name = types.strMatching "[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?";
+  label = "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?";
+  domain = "${label}([.]${label})+";
   mac = types.strMatching "([0-9a-f]{2}:){5}[0-9a-f]{2}";
   unicastMac = types.strMatching "[0-9a-f][02468ace](:[0-9a-f]{2}){5}";
   required = type: mkOption { inherit type; };
@@ -138,7 +140,17 @@ in
     recoverySeconds = defaulted (types.ints.between 1 3600) 30;
     # Empty means the entire management zone, never another zone or WAN.
     administrators = defaulted (types.listOf ip) [ ];
-    blockedDomains = defaulted (types.listOf (types.strMatching "[a-z0-9]([a-z0-9.-]*[a-z0-9])?")) [ ];
+    # Redirect the whole subtree, with the most specific mapping winning.
+    dnsOverrides = defaulted (types.addCheck (types.attrsOf ip) (
+      records: builtins.all (key: builtins.match domain key != null) (builtins.attrNames records)
+    )) { };
+    dnsPolicyZones = defaulted (types.addCheck (types.attrsOf types.path) (
+      zones: builtins.all (key: builtins.match label key != null) (builtins.attrNames zones)
+    )) { };
+    urlhausFile = defaulted (types.nullOr types.path) null;
+    # Exceptions apply to downloaded lists only, not explicit local blocks.
+    allowedDomains = defaulted (types.listOf (types.strMatching "([*][.])?${domain}")) [ ];
+    blockedDomains = defaulted (types.listOf (types.strMatching domain)) [ ];
     blockedAddresses = defaulted (types.listOf ip) [ ];
     inspection = defaulted (types.enum [
       "off"
