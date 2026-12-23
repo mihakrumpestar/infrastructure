@@ -16,7 +16,11 @@
       access-control = [ "0.0.0.0/0 allow" ];
       do-ip6 = false;
       local-zone = [ ''"." static'' ];
-      local-data = [ ''". 60 IN SOA ns.test. admin.test. 1 60 60 60 60"'' ];
+      local-data = [
+        ''". 60 IN SOA ns.test. admin.test. 1 60 60 60 60"''
+        ''"one.forward.example.org. 60 IN A 192.0.2.53"''
+        ''"two.forward.example.org. 60 IN A 192.0.2.53"''
+      ];
     };
   };
 }

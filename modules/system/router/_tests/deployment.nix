@@ -1,6 +1,7 @@
 { pkgs, r }:
 let
   zone = r.zones.home;
+  dnsServer = if zone.dhcp.dnsServer == null then zone.vip else zone.dhcp.dnsServer;
   wan = r.uplinks;
   rates =
     if (r.fiberSqm or null) == null then
@@ -28,6 +29,8 @@ pkgs.testers.runNixOSTest {
   nodes = {
     router = {
       imports = [ (import ./guest.nix r) ];
+      # Only the isolated ISP's synthetic records are unsigned.
+      services.unbound.settings.server.domain-insecure = [ "forward.example.org." ];
       environment.systemPackages = [
         pkgs.jq
         pkgs.dig
@@ -178,6 +181,10 @@ pkgs.testers.runNixOSTest {
     router.fail("systemctl is-active --quiet keepalived conntrackd")
     assert not router.succeed("ss -H -ltn 'sport = :9100'").strip()
     client.wait_until_succeeds("ip -4 route show default | grep -F 'via ${zone.vip} dev eth1'")
+    client.wait_until_succeeds(
+        "networkctl --no-pager status eth1 | awk '$1 == \"DNS:\" {print $2}' | grep -Fx ${dnsServer}",
+        timeout=timeout,
+    )
     lease = ip_interface(client.succeed("ip -4 -o address show dev eth1 scope global").split()[3])
     assert lease.network == ip_network("${zone.subnet}"), lease
     assert ip_address("${zone.dhcp.start}") <= lease.ip <= ip_address("${zone.dhcp.end}"), lease
@@ -186,6 +193,19 @@ pkgs.testers.runNixOSTest {
         "nc -zw 3 ${zone.addresses.router-01} 22222",
     )
     client.fail("nc -zw 2 ${zone.addresses.router-01} 9100")
+    with subtest("LAN DNS works through either forwarder alone"):
+        isp.wait_for_unit("unbound.service", timeout=timeout)
+        isp.succeed("nft add table inet forwarders",
+                    "nft 'add chain inet forwarders input { type filter hook input priority -10; }'")
+        # A fresh name on each pass prevents a cached reply from passing the test.
+        for label, offline in [("one", "9.9.9.9"), ("two", "1.1.1.1")]:
+            isp.succeed("nft flush chain inet forwarders input",
+                        f"nft 'add rule inet forwarders input ip daddr {offline} meta l4proto {{ tcp, udp }} th dport 53 drop'")
+            client.wait_until_succeeds(
+                f"dig +short +tries=1 +time=3 @${zone.vip} {label}.forward.example.org. A | grep -Fx 192.0.2.53",
+                timeout=timeout,
+            )
+        isp.succeed("nft delete table inet forwarders")
     check_sqm()
     if rates:
         with subtest("stopping and starting SQM removes and restores both queue trees"):

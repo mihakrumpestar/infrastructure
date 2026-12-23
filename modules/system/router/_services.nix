@@ -30,7 +30,7 @@ let
       }
       {
         name = "domain-name-servers";
-        data = z.vip;
+        data = if z.dhcp.dnsServer == null then z.vip else z.dhcp.dnsServer;
       }
       {
         name = "domain-name";
@@ -119,6 +119,17 @@ in
 
   services.unbound = {
     enable = true;
+    # WAN probe targets can change independently of the recursive resolvers.
+    settings.forward-zone = [
+      {
+        name = ".";
+        forward-addr = [
+          "1.1.1.1"
+          "9.9.9.9"
+        ];
+        forward-first = false;
+      }
+    ];
     settings.server = {
       do-ip6 = false;
       ip-freebind = true;

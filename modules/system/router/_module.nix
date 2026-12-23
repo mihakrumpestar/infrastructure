@@ -48,6 +48,8 @@ let
     options = {
       start = required ip;
       end = required ip;
+      # DHCP option 6 defaults to the zone's gateway (Unbound).
+      dnsServer = defaulted (types.nullOr ip) null;
       reservations = defaulted (types.listOf (
         types.submodule {
           options = {
