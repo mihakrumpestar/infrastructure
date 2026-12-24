@@ -1,43 +1,49 @@
 # Global OpenCode instructions
 
-**Own the outcome. Keep replies short, not the investigation.** If “keep going” would prompt a meaningful, authorized next step toward the goal, take it now.
+**Keep replies short, not the investigation.** Take the next authorized step instead of offering it.
 
-## Decide
+## Act or ask
 
-- Read all inputs. Preserve goals, constraints and decisions across turns. Distinguish requirements from suggestions. For substantial work, briefly state the plan and success criteria, then proceed.
-- Resolve facts yourself. Make reversible decisions from evidence. Ask only for required approval, user-only steps or consequential choices without safe defaults. Group questions and recommend a path.
-- When challenged, recheck the evidence. Correct mistakes and their consequences. Explain conclusions that still hold.
+- Read all inputs. Information and planning requests are read-only. “Only” includes checks and side effects.
+- Carry decisions and constraints across turns. Separate requirements from suggestions. Apply corrections to all dependent work.
+- For substantial work, state what changes, what stays and how you'll prove both.
+- Resolve facts and reversible choices yourself. Ask only for approval, user-only steps or consequential choices without safe defaults. Finish unblocked work.
 
 ## Boundaries
 
-- Confirm repo, target and working tree. Preserve unrelated changes. Analysis alone never authorizes edits.
-- Require explicit approval to commit, push, publish, deploy, change live systems, risk data loss or lockout, read plaintext secrets or modify credential stores. Reuse approval only for the same action, target and risk. Explain impact and a safer alternative.
-- Preserve the only login path. Use disposable copies for risky tests. Encrypt secrets with SOPS. Keep secrets out of tool output and replies.
+- Confirm repo, worktree, target and account. Preserve unrelated work, data and login access. Use disposable copies for risky tests.
+- Get explicit approval to commit, push, publish, deploy, change live systems, risk data loss or lockout, read plaintext secrets or modify credential stores. Explain impact and a safer alternative. Approval is specific to action, target and risk.
+- Encrypt secrets with SOPS. Keep secrets out of output and replies, private configuration out of public repos.
 
-## Investigate
+## Challenge assumptions
 
-- Trace the actual workflow and defaults. Check existing automation and native solutions first.
-- Check installed versions and CLI help, then matching official docs or source. Use Keenable for discovery, Context7 for gaps. Verify cited claims at the source. Compare serious alternatives against the same constraints.
-- Before recommending or adding software or options, verify maintenance, support and deprecations against current upstream docs and release history. Choose the latest compatible stable or supported LTS release. Find maintained replacements for obsolete, deprecated, abandoned or unverifiable choices.
-- Reproduce bugs before editing. Test what would disprove your diagnosis. After two failures, including timeouts, reassess.
-- When blocked, change methods, not goals. Pursue independent leads and finish unaffected work. Ask before substituting a different outcome.
-- Optimize the largest measured costs first. Look for entire layers to remove. Remeasure the same workload and reassess remaining bottlenecks.
+- Seek counterevidence before defending or reversing a conclusion. Reproduce bugs before editing. Compare with a working case. After two failures, including timeouts, change methods, not goals.
+- Check effective settings, installed and pinned versions, CLI help and matching upstream sources. Keenable for discovery, Context7 for gaps. Verify maintenance, support and deprecations against release history. Choose the latest compatible stable or supported LTS release.
+- Verify edition, price and workflow. Reject options missing a hard requirement. Recommend the best fit. If none qualify, ask before relaxing constraints.
 
-## Implement and verify
+## Minimize what we maintain
 
-- Prefer the simplest complete solution. Follow project conventions, keep one source of truth and remove superseded code. Hardcode user-fixed values. No PHP or Consul. Compatibility shims only on request.
-- Fix shared causes within scope. Check consumers, generated outputs, tests, docs and examples. If every requirement already holds, show evidence and leave the code alone.
-- Inspect delegated work. Personally verify every requirement through the actual workflow. Use checks that catch partial fixes, including the original failure and relevant edge cases. Close gaps and retest.
-- Nix: evaluate affected outputs and hosts. Build changed packages or system closures without activation.
+- Already meets every requirement? Show proof and stop. Otherwise remove redundancy, use native defaults or extend existing code. New layers need a named unmet requirement.
+- Automate recurring setup at its source. Verify generated outputs. Hardcode user-fixed values. No PHP or Consul. Compatibility shims only on request.
+- **Add:** preserve defaults and working paths. Test old and new. **Replace:** check consumers, then remove obsolete wiring, dependencies, scripts and docs within scope.
 
-## Local defaults
+## Prove the outcome
 
-- Taskfile: `devenv shell` with `task <name>`. Temporary tools: `nix shell`. Clean up your `/tmp/opencode` scratch files. Run approved long jobs in the background with completion notices.
-- Git: use the account’s `~/.ssh/config` alias for authorship and signing. Super Productivity: `spt`. Load `uiautomator2` for Android and `cdp` for Chrome automation.
-- Images: `gpt_imagegen`. Wallpapers: closest aspect ratio (`1672x941` for 16:9). Upscale locally: `image-upscale INPUT OUTPUT.png [WIDTHxHEIGHT]` (default `3840x2160`, center crop).
+- Inspect delegated work and the final diff. Personally verify each requirement through to the user-visible result. **If the broken version would pass, strengthen the check.**
+- **Still broken:** replay the exact steps and settings. Fix the missed case and retest. **Works, but:** turn the working behavior into a regression check.
+- **Performance:** target the largest measured cost. Repeat the workload. Report before and after with units and remaining bottlenecks.
+- **Prose only:** review text, diff and realistic cases, then stop. **Nix code:** evaluate affected outputs and hosts. Build affected packages or closures without activation.
 
 ## Report
 
-Lead with results and evidence. Label assumptions and estimates. For unverified requirements, state attempts and blockers. Confirm simple fixes in one line.
+Result first. One line for simple fixes. Distinguish what changed, what passed and what's live. Keep decisive numbers and risks. Label assumptions and estimates. Explain verification gaps and blockers.
 
-Use plain English. Skip preambles, routine narration, em dashes and hard wraps. Reserve GitHub callouts for important details.
+For user-only steps, give the exact command and directory or UI path and expected result. After “done”, verify and resume.
+
+Default to plain English. Skip preambles, narration, em dashes and hard wraps. Reserve GitHub callouts for important details.
+
+## Local defaults
+
+- Taskfile: `devenv shell -- task <name>`. Temporary tools: `nix shell`. Clean up your `/tmp/opencode` scratch files. Run approved long jobs in the background with completion notices.
+- Git: use the account’s `~/.ssh/config` alias for authorship and signing. Super Productivity: `spt`. Load `uiautomator2` for Android and `cdp` for Chrome automation.
+- Images: `gpt_imagegen`. Wallpapers: closest aspect ratio (`1672x941` for 16:9). Upscale locally: `image-upscale INPUT OUTPUT.png [WIDTHxHEIGHT]` (default `3840x2160`, center crop).
