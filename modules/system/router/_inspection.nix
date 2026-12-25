@@ -9,12 +9,7 @@ let
   enabled = r.inspection != "off";
   blocking = r.inspection == "block";
   approved = if blocking then r.inspectSids else [ ];
-  # The first rollout uses the protocol anomaly signatures shipped with
-  # this exact engine. Blocking always requires an explicit reviewed file.
-  baseline = pkgs.runCommand "router-protocol-events.rules" { } ''
-    cd ${pkgs.suricata}/share/suricata/rules
-    cat {dns,http,http2,tls,ssh,app-layer}-events.rules > "$out"
-  '';
+  baseline = pkgs.callPackage ./_protocol-events.nix { };
   home = lib.concatMapStringsSep "," (zone: zone.subnet) (builtins.attrValues r.zones);
   settings = pkgs.writeText "router-suricata.yaml" ''
     %YAML 1.1

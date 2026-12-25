@@ -28,15 +28,20 @@ in
     ];
     environment = {
       LC_ALL = "C";
-      WAN = r.wan;
       TARGETS = builtins.concatStringsSep " " r.targets;
+      PROBE_INTERVAL_SECONDS = toString r.probeIntervalSeconds;
+      PROBE_TIMEOUT_SECONDS = toString r.probeTimeoutSeconds;
       DNS_PROBES = if r.dnsProbes then "yes" else "no";
+      DNS_PROBE_INTERVAL_SECONDS = toString r.dnsProbeIntervalSeconds;
+      # Leave two seconds for ip and nft before the watchdog fires.
+      STALE_SECONDS = toString (r.selectorSeconds - 3);
       FAILURE_ROUNDS = toString r.failureRounds;
       RECOVERY_SECONDS = toString r.recoverySeconds;
       UPLINKS = builtins.toJSON (
         map (p: {
           inherit (p)
             name
+            interface
             table
             source
             gateway
@@ -50,7 +55,7 @@ in
       ExecStopPost = "${controller} --withdraw";
       Restart = "always";
       RestartSec = "1s";
-      WatchdogSec = "5s";
+      WatchdogSec = "${toString (r.selectorSeconds - 1)}s";
       NotifyAccess = "all";
       WatchdogSignal = "SIGKILL";
       TimeoutStopSec = "4s";

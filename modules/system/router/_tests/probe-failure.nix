@@ -1,5 +1,5 @@
 { r }:
-if !(r.dnsProbes or false) then
+if !r.dnsProbes then
   ""
 else
   ''
@@ -9,14 +9,14 @@ else
                         "nft 'add chain inet loss input { type filter hook input priority -10; }'")
             for p in paths:
                 wait_for_preferred(p["name"])
-                client.succeed(f"{request} | grep -Fx {p['vip']}")
+                check_nat(p)
                 source = p["source"]
                 isp.succeed(f"nft add rule inet loss input ip saddr {source} {transport} dport 53 drop")
-                router.succeed(f"ping -4 -c 1 -W 2 -I {source} 1.1.1.1")
+                router.succeed(f"ping -4 -c 1 -W 2 -I {source} {endpoint}")
             wait_for_preferred(None)
             client.fail(request)
-            client.succeed("dig +short @${r.zones.home.vip} router.home.arpa | grep -Fx ${r.zones.home.vip}")
+            admin.succeed(local_query)
             isp.succeed("nft delete table inet loss")
             wait_for_preferred(primary["name"])
-            client.wait_until_succeeds(f"{request} | grep -Fx {primary['vip']}", timeout=timeout)
+            check_nat(primary)
   ''

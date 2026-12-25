@@ -10,7 +10,7 @@ let
   zones = builtins.attrValues r.zones;
   internet = builtins.filter (s: s.internet) zones;
   segments = zones ++ lib.optional (r.sync != null) r.sync;
-  peer = if r.node == "router-01" then "router-02" else "router-01";
+  peer = if r.node == r.ha.primary then r.ha.standby else r.ha.primary;
   each = xs: f: lib.concatMapStringsSep "\n" f xs;
   list = xs: builtins.concatStringsSep ", " xs;
   inherit (r) paths;
@@ -30,8 +30,15 @@ let
     ''iifname "${f.interface}" ip saddr ${f.destination} ${f.protocol} sport ${toString f.destinationPort} ct direction reply ct status dnat ct mark ${mark f.path}'';
   # Never classify routed LAN, management, sync or upstream administration as Internet.
   local = list (map (s: s.subnet) (segments ++ paths));
-  vips = zones ++ (map (p: p // { interface = r.wan; }) paths);
-  devices = list (map (i: ''"${i}"'') (lib.unique (map (s: s.interface) vips)));
+  vips = zones ++ paths;
+  interfaces = names: list (map (i: ''"${i}"'') names);
+  devices = interfaces (lib.unique (map (s: s.interface) vips));
+  wan = "{ ${interfaces r.wanInterfaces} }";
+  managementPorts = list (
+    map toString (
+      lib.unique config.services.openssh.ports ++ lib.optional (r.dashboard != null) r.dashboard.port
+    )
+  );
   admin = lib.optionalString (r.administrators != [ ]) "ip saddr { ${list r.administrators} }";
   enableForwarding = pkgs.writeShellScript "router-forward" ''
     set -eu
@@ -51,7 +58,7 @@ in
         map preferred {
           type mark : mark
           flags timeout
-          timeout 6s
+          timeout ${toString r.selectorSeconds}s
         }
         ${lib.optionalString ha ''
           set owner {
@@ -74,7 +81,7 @@ in
 
         chain ingress {
           type filter hook prerouting priority mangle; policy accept;
-          iifname "${r.wan}" ip saddr { ${list (map (s: s.subnet) segments)} } drop
+          iifname ${wan} ip saddr { ${list (map (s: s.subnet) segments)} } drop
           ${each zones (z: ''
             iifname "${z.interface}" ip saddr != ${z.subnet} ip saddr != 0.0.0.0 drop
           '')}
@@ -97,9 +104,9 @@ in
         ${lib.optionalString (forwards != [ ]) ''
           chain prerouting {
             type nat hook prerouting priority dstnat; policy accept;
-            # Uplinks share a device; the destination VIP selects the path.
+            # Match both the physical ingress and VIP, even on a shared WAN.
             ${each forwards (f: ''
-              iifname "${r.wan}" ip daddr ${f.path.vip} ${f.protocol} dport ${toString f.port} ct mark set ${mark f.path} counter dnat ip to ${f.target}
+              iifname "${f.path.interface}" ip daddr ${f.path.vip} ${f.protocol} dport ${toString f.port} ct mark set ${mark f.path} counter dnat ip to ${f.target}
             '')}
           }
         ''}
@@ -112,6 +119,7 @@ in
           # A transient networkd reconfiguration must not make a probe
           # succeed via the other path, even if a policy rule is absent.
           ${each paths (p: ''
+            ip saddr ${p.source} ip daddr { ${list r.targets} } oifname != "${p.interface}" drop
             ip saddr ${p.source} ip daddr { ${list r.targets} } rt ip nexthop != ${p.gateway} drop
           '')}
         }
@@ -135,7 +143,10 @@ in
             iifname "${z.interface}" ip saddr ${z.subnet} ip daddr { ${z.vip}, ${z.addresses.${r.node}} } meta l4proto { tcp, udp } th dport 53 accept
             iifname "${z.interface}" ip saddr ${z.subnet} ip daddr { ${z.vip}, ${z.addresses.${r.node}} } icmp type echo-request accept
             ${lib.optionalString z.management ''
-              iifname "${z.interface}" ip saddr ${z.subnet} ${admin} ip daddr ${z.addresses.${r.node}} tcp dport 22222 accept
+              iifname "${z.interface}" ip saddr ${z.subnet} ${admin} ip daddr ${z.addresses.${r.node}} tcp dport { ${managementPorts} } accept
+              ${lib.optionalString (r.dashboard != null && r.dashboard.activeDomain != null) ''
+                iifname "${z.interface}" ip saddr ${z.subnet} ${admin} ip daddr ${z.vip} tcp dport ${toString r.dashboard.port} accept
+              ''}
             ''}
           '')}
           counter name denied_input drop
@@ -147,8 +158,8 @@ in
           ip daddr @blocked drop
           ${lib.optionalString ha "iifname != @owner counter name denied_forward drop"}
           ${each forwards (f: ''
-            iifname "${r.wan}" oifname "${f.interface}" ip daddr ${f.destination} ${f.protocol} dport ${toString f.destinationPort} ct direction original ct status dnat ct mark ${mark f.path} counter name ${f.uplink}_rx accept
-            ${reply f} oifname "${r.wan}" ct state established jump outbound
+            iifname "${f.path.interface}" oifname "${f.interface}" ip daddr ${f.destination} ${f.protocol} dport ${toString f.destinationPort} ct direction original ct status dnat ct mark ${mark f.path} counter name ${f.uplink}_rx accept
+            ${reply f} oifname "${f.path.interface}" ct state established jump outbound
           '')}
           ${each r.permits (
             p:
@@ -162,19 +173,19 @@ in
             ''
           )}
           ${each internet (z: ''
-            iifname "${z.interface}" oifname "${r.wan}" ip saddr ${z.subnet} ct direction original jump outbound
-            iifname "${r.wan}" oifname "${z.interface}" ip daddr ${z.subnet} ct state established,related jump inbound
+            iifname "${z.interface}" oifname ${wan} ip saddr ${z.subnet} ct direction original jump outbound
+            iifname ${wan} oifname "${z.interface}" ip daddr ${z.subnet} ct state established,related jump inbound
           '')}
           counter name denied_forward drop
         }
         chain outbound {
           ${each paths (p: ''
-            ct mark ${mark p} meta mark ${mark p} rt ip nexthop ${p.gateway} counter name ${p.name}_tx accept
+            oifname "${p.interface}" ct mark ${mark p} meta mark ${mark p} rt ip nexthop ${p.gateway} counter name ${p.name}_tx accept
           '')}
         }
         chain inbound {
           ${each paths (p: ''
-            ct mark ${mark p} counter name ${p.name}_rx accept
+            iifname "${p.interface}" ct mark ${mark p} counter name ${p.name}_rx accept
           '')}
         }
         ${lib.optionalString (r.inspection != "off") ''
@@ -186,7 +197,7 @@ in
         chain postrouting {
           type nat hook postrouting priority srcnat; policy accept;
           ${each paths (p: ''
-            oifname "${r.wan}" ct mark ${mark p} snat ip to ${p.vip}
+            oifname "${p.interface}" ct mark ${mark p} snat ip to ${p.vip}
           '')}
         }
       '';

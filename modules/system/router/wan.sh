@@ -3,14 +3,15 @@
 # connections on their own gateways, even when the main default changes.
 set -euo pipefail
 
-declare -A sources gateways marks next_dns
+declare -A sources gateways interfaces marks next_dns
 load_paths() {
-    local rows name source gateway mark
-    rows=$(jq -er '.[] | [.name, .source, .gateway, .table] | @tsv' <<<"$UPLINKS")
-    sources=() gateways=() marks=() next_dns=()
-    while IFS=$'\t' read -r name source gateway mark; do
+    local rows name source gateway interface mark
+    rows=$(jq -er '.[] | [.name, .source, .gateway, .interface, .table] | @tsv' <<<"$UPLINKS")
+    sources=() gateways=() interfaces=() marks=() next_dns=()
+    while IFS=$'\t' read -r name source gateway interface mark; do
         sources[$name]=$source
         gateways[$name]=$gateway
+        interfaces[$name]=$interface
         marks[$name]=$mark
         next_dns[$name]=0
     done <<<"$rows"
@@ -20,8 +21,8 @@ dns_answer() {
     local answer
     # +ignore disables dig's automatic UDP-to-TCP fallback. A zero exit
     # alone is also returned for SERVFAIL, so require a real SOA answer.
-    answer=$(timeout -k 0.1 1 dig -r -4 -b "$1" "@$2" . SOA "$3" \
-        +time=1 +tries=1 +noedns +ignore +noall +answer 2>/dev/null) || return 1
+    answer=$(timeout -k 0.1 "$PROBE_TIMEOUT_SECONDS" dig -r -4 -b "$1" "@$2" . SOA "$3" \
+        +time="$PROBE_TIMEOUT_SECONDS" +tries=1 +noedns +ignore +noall +answer 2>/dev/null) || return 1
     [[ $answer =~ ^\.[[:space:]]+[0-9]+[[:space:]]+IN[[:space:]]+SOA[[:space:]] ]]
 }
 
@@ -30,7 +31,9 @@ probe() {
     local -a jobs=()
     local -a datagrams=() streams=()
     for target in "${probe_targets[@]}"; do
-        timeout -k 0.1 1 ping -4 -n -c 1 -W 0.8 -I "$source" "$target" >/dev/null 2>&1 &
+        # Give ping 200 ms to exit before its hard timeout.
+        timeout -k 0.1 "$PROBE_TIMEOUT_SECONDS" ping -4 -n -c 1 \
+            -W "$((PROBE_TIMEOUT_SECONDS - 1)).8" -I "$source" "$target" >/dev/null 2>&1 &
         jobs+=("$!")
         if [[ $2 == yes ]]; then
             dns_answer "$source" "$target" +notcp & datagrams+=("$!")
@@ -59,7 +62,7 @@ clock() {
 
 # Arguments are the names that passed this round, not preference order.
 decide() {
-    jq -c --argjson now "$ticks" --argjson uplinks "$UPLINKS" \
+    jq -c --argjson now "$ticks" --argjson stale "$((STALE_SECONDS * 100))" --argjson uplinks "$UPLINKS" \
         --argjson limit "$FAILURE_ROUNDS" --argjson hold "$RECOVERY_SECONDS" --args '
         def update($ok):
             (if $ok then 0 else (.failedRounds // 0) + 1 end) as $misses |
@@ -69,7 +72,7 @@ decide() {
               stableSeconds: ((($now - ($since // $now)) / 100) | floor) };
         # A controller outage is not evidence of healthy paths. Retain the
         # previous preference only to avoid premature failback on restart.
-        if .sampleTime == null or $now < .sampleTime or $now - .sampleTime >= 300
+        if .sampleTime == null or $now < .sampleTime or $now - .sampleTime >= $stale
         then .paths = {} else . end |
         .paths as $old |
         ($uplinks | map(.name)) as $names |
@@ -105,9 +108,9 @@ apply() {
         return "$rc"
     fi
     [[ -n ${marks[$choice]-} ]] || return 1
-    timeout 1 ip -4 route replace default via "${gateways[$choice]}" dev "$WAN" \
+    timeout 1 ip -4 route replace default via "${gateways[$choice]}" dev "${interfaces[$choice]}" \
         src "${sources[$choice]}" "${owner[@]}" || return 1
-    # Renew the six-second selector in one transaction, without a gap.
+    # Renew the selector in one transaction, without a gap.
     timeout 1 nft -f - <<EOF
 $flush
 add element inet router preferred { 0 : ${marks[$choice]} }
@@ -126,7 +129,7 @@ round() {
         check=no
         if [[ $DNS_PROBES == yes ]] && (( start >= next_dns[$name] )); then
             check=yes
-            next_dns[$name]=$((start + 500))
+            next_dns[$name]=$((start + DNS_PROBE_INTERVAL_SECONDS * 100))
         fi
         probe "${sources[$name]}" "$check" & pids[$name]=$!
     done
@@ -138,7 +141,8 @@ round() {
         fi
     done
     clock
-    if (( ticks - start >= 300 )); then
+    # A slow probe cannot borrow the idle time between rounds.
+    if (( ticks - start >= (PROBE_TIMEOUT_SECONDS + 2) * 100 )); then
         echo "Discarding stale WAN probe round" >&2
         return 1
     fi
@@ -152,7 +156,7 @@ round() {
     last=$choice
     systemd-notify WATCHDOG=1
     clock
-    local remaining=$((start + 100 - ticks))
+    local remaining=$((start + PROBE_INTERVAL_SECONDS * 100 - ticks))
     if (( remaining > 0 )); then
         printf -v delay '%d.%02d' "$((remaining / 100))" "$((remaining % 100))"
         sleep "$delay"

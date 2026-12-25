@@ -1,21 +1,30 @@
 {
+  config,
   den,
   inputs,
   secrets,
+  sopsFile,
   ...
 }:
 let
   data = (import "${secrets}/secrets/data.nix").root;
+  inherit (data.router-01) dashboardDomain;
   # Pin only each selected RPZ file in the router closure.
   hagezi = name: builtins.path { path = "${inputs.dns-hagezi}/rpz/${name}.txt"; };
 in
 {
   den.aspects.router-01 = {
+    checks =
+      { pkgs, ... }:
+      import ../../system/router/_tests {
+        inherit pkgs;
+        host = config.flake.nixosConfigurations.router-01.config;
+      };
     includes = [
       den.aspects.vm-guest
       den.aspects.router
     ];
-    nixos = {
+    nixos = { config, pkgs, ... }: {
       users.users.root.openssh.authorizedKeys.keys = [ data.ssh_authorized_keys.vms ];
 
       my.disks = {
@@ -29,8 +38,31 @@ in
         useVirtualDevices = false;
       };
 
+      sops.secrets = {
+        dashboard_htpasswd = {
+          sopsFile = sopsFile "router-01";
+          group = config.services.traefik.group;
+          mode = "0440";
+          restartUnits = [ "traefik.service" ];
+        };
+        cloudflare_dns_token.sopsFile = sopsFile "router-01";
+      };
+      security.acme = {
+        acceptTerms = true;
+        certs.${dashboardDomain} = {
+          dnsProvider = "cloudflare";
+          credentialFiles.CF_DNS_API_TOKEN_FILE = config.sops.secrets.cloudflare_dns_token.path;
+          # Check public TXT propagation outside our split-DNS namespace.
+          dnsResolver = "${(builtins.head config.my.router.dnsForwarders).address}:53";
+        };
+      };
       my.router = {
         mode = "standalone";
+        dashboard = {
+          domain = dashboardDomain;
+          activeDomain = data.router-01.activeDashboardDomain;
+          basicAuthFile = config.sops.secrets.dashboard_htpasswd.path;
+        };
         inherit (data.router-01)
           macAddresses
           uplinks
@@ -52,9 +84,37 @@ in
           nsfw = hagezi "nsfw";
         };
 
+        localDomain = "home.arpa";
+        localZones = [ "localdomain" ];
+        # Use unfiltered services. Unbound applies the site's blocklists and exceptions.
+        dnsForwarders = [
+          {
+            address = "1.1.1.1";
+            tlsName = "one.one.one.one";
+          }
+          {
+            address = "9.9.9.10";
+            tlsName = "dns10.quad9.net";
+          }
+        ];
+        # Independent WAN health checks, never used to resolve client names.
+        targets = [
+          "1.1.1.1"
+          "9.9.9.9"
+        ];
         dnsProbes = true;
         administrators = [ ]; # All addresses on the management LAN.
-        inspection = "alert";
+        inspection = "block";
+        rulesFile = pkgs.callPackage ../../system/router/_protocol-events.nix { };
+        # Only promote specific protocol violations, not generic parser errors,
+        # certificate warnings, ordinary heartbeats or resource limits.
+        inspectSids = [
+          224009 # DNS compression pointer loop
+          2230012 # TLS heartbeat overflow
+          2230013 # Invalid TLS heartbeat
+          2230014 # Encrypted TLS heartbeat length mismatch
+          2290011 # HTTP/2 header integer overflow
+        ];
       };
     };
   };

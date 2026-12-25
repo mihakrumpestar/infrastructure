@@ -1,8 +1,8 @@
 ''
   with subtest("promotion retries a temporarily unavailable conntrackd without admitting traffic"):
-      # The crash tests ended with router-01 active and router-02 powered off.
+      # The crash tests ended with edge-west active and edge-east powered off.
       standby.start()
-      wait_for_router(standby, "router-02", owner=False)
+      wait_for_router(standby, "edge-east", owner=False)
       check_role(primary, True)
       # Hide only the control socket. Leave replication and both VRRP links up.
       standby.succeed("mv /run/conntrackd/control /run/conntrackd/held")

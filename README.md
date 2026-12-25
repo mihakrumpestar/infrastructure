@@ -26,7 +26,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-14,794 non-blank lines, comments included and Markdown excluded.
+18,717 non-blank lines, comments included and Markdown excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -37,14 +37,14 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 |:-----------------|--------:|
 | flake.nix        |     139 |
 | modules/den.nix  |     123 |
-| modules/hosts    |     401 |
-| modules/system   |   6,363 |
+| modules/hosts    |     461 |
+| modules/system   |  10,226 |
 | modules/home     |   5,886 |
 | modules/users    |     235 |
-| modules (total)  |  13,008 |
+| modules (total)  |  16,931 |
 | packages (total) |     871 |
 | lib (total)      |     776 |
-| **Total**        |  14,794 |
+| **Total**        |  18,717 |
 
 </details>
 <!-- FAST_END -->
@@ -190,13 +190,18 @@ flowchart LR
         opt_plasma["plasma"]:::aspect
         opt_podman["podman"]:::aspect
         opt_virtualization["virtualization"]:::aspect
+        router_dashboard["dashboard"]:::aspect
+        router_dashboard_package["_dashboard/package"]:::aspect
         router_firewall["firewall"]:::aspect
         router_ha["ha"]:::aspect
         router_inspection["inspection"]:::aspect
         router_module["module"]:::aspect
         router_network["network"]:::aspect
+        router_protocol_events["protocol-events"]:::aspect
         router_services["services"]:::aspect
         router_sqm["sqm"]:::aspect
+        router_tests_dashboard_auth["_tests/dashboard-auth"]:::aspect
+        router_tests_dashboard["_tests/dashboard"]:::aspect
         router_tests["_tests"]:::aspect
         router_tests_deployment["_tests/deployment"]:::aspect
         router_tests_guest["_tests/guest"]:::aspect
@@ -309,6 +314,7 @@ flowchart LR
     host_personal_workstation --> opt_virtualization
     host_personal_workstation --> type_client
     host_router_01 --> router
+    host_router_01 --> router_protocol_events
     host_router_01 --> type_vm_guest
     host_vm_01 --> opt_nomad
     host_vm_01 --> type_server
@@ -346,6 +352,7 @@ flowchart LR
     opt_nomad --> opt_podman
     opt_podman --> opt_container_runtime
     router --> router_module
+    router_module --> router_dashboard
     router_module --> router_firewall
     router_module --> router_ha
     router_module --> router_inspection

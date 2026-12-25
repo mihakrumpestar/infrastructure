@@ -27,8 +27,9 @@ let
   # Every mark must take precedence over every source rule. Keep room for
   # an unreachable rule after each lookup so a missing route cannot leak.
   sourceStart = lib.max 120 (110 + 2 * builtins.length r.paths);
+  numbered = lib.imap0 (index: p: p // { inherit index; }) r.paths;
   rules =
-    index: s:
+    s:
     let
       pair = priority: match: [
         (
@@ -49,8 +50,38 @@ let
         )
       ];
     in
-    pair (110 + index * 2) { FirewallMark = s.table; }
-    ++ pair (sourceStart + index * 2) { From = "${s.source}/32"; };
+    pair (110 + s.index * 2) { FirewallMark = s.table; }
+    ++ pair (sourceStart + s.index * 2) { From = "${s.source}/32"; };
+  wan =
+    interface:
+    let
+      paths = builtins.filter (s: s.interface == interface) numbered;
+    in
+    lib.nameValuePair "10-router-${interface}" (
+      network interface
+      // {
+        address = lib.concatMap addresses paths;
+        routes = map (s: {
+          Table = s.table;
+          Destination = "0.0.0.0/0";
+          Gateway = s.gateway;
+          GatewayOnLink = true;
+          PreferredSource = s.source;
+        }) paths;
+        routingPolicyRules = lib.concatMap rules paths;
+      }
+    );
+  lan =
+    interface:
+    lib.nameValuePair "10-router-${interface}" (
+      network interface
+      // {
+        address = lib.concatMap addresses (
+          builtins.filter (s: s.vlan == null && s.interface == interface) zones
+        );
+        vlan = map (s: s.interface) (builtins.filter (s: s.parent == interface) vlanSegments);
+      }
+    );
 in
 {
   networking = {
@@ -90,25 +121,10 @@ in
         };
       }) vlanSegments
     );
-    networks = {
-      "10-router-wan" = network r.wan // {
-        address = lib.concatMap addresses r.paths;
-        routes = map (s: {
-          Table = s.table;
-          Destination = "0.0.0.0/0";
-          Gateway = s.gateway;
-          GatewayOnLink = true;
-          PreferredSource = s.source;
-        }) r.paths;
-        routingPolicyRules = builtins.concatLists (lib.imap0 rules r.paths);
-      };
-      "10-router-lan" = network r.lan // {
-        address = lib.concatMap addresses (builtins.filter (s: s.vlan == null) zones);
-        vlan = map (s: s.interface) vlanSegments;
-      };
-    }
-    // builtins.listToAttrs (
-      map (s: {
+    networks = builtins.listToAttrs (
+      map wan r.wanInterfaces
+      ++ map lan r.lanInterfaces
+      ++ map (s: {
         name = "15-${s.interface}";
         value = network s.interface // {
           address = addresses s;

@@ -1,10 +1,12 @@
 { pkgs, host }:
 let
-  # VDE networks, not 802.1Q tags. The two routers share both switches.
+  # VDE networks, not 802.1Q tags. Each ISP gets its own physical link.
   # The upstreams route (never NAT) to a third, isolated "Internet" switch.
   wan = 1;
   lan = 2;
   internet = 3;
+  backup = 4;
+  isolated = 5;
   nic = vlan: {
     inherit vlan;
     assignIP = false;
@@ -13,9 +15,9 @@ let
     address = ip;
     prefixLength = 24;
   };
-  upstream = gateway: outside: {
+  upstream = link: gateway: outside: {
     virtualisation.interfaces = {
-      eth1 = nic wan;
+      eth1 = nic link;
       eth2 = nic internet;
     };
     networking.firewall.enable = false;
@@ -60,18 +62,34 @@ let
           { };
       router =
         node:
+        let
+          dashboard = {
+            domain = "${node}.lab.example.org";
+            activeDomain = "router.lab.example.org";
+            port = 443;
+            basicAuthFile = "/run/traefik/test.htpasswd";
+          };
+          fixture = import ./dashboard.nix {
+            inherit pkgs;
+            r = { inherit dashboard; };
+          };
+        in
         {
-          imports = [ ../_module.nix ];
+          imports = [ ../_module.nix ] ++ pkgs.lib.optional pair fixture.guest;
+          services.openssh.ports = [ 2207 ];
           my.router =
             site
             // policy
+            // pkgs.lib.optionalAttrs pair { inherit dashboard; }
             // {
               inherit node;
             };
           virtualisation.interfaces = {
             eth1 = nic wan;
             eth2 = nic lan;
-          };
+            eth3 = nic backup;
+          }
+          // pkgs.lib.optionalAttrs (!pair) { eth4 = nic isolated; };
           services.unbound.settings = {
             server.domain-insecure = [ "wan.example.org." ];
             stub-zone = [
@@ -124,9 +142,9 @@ let
         networking.useDHCP = false;
       };
       nodes = {
-        router-01 = router "router-01";
-        fiber = upstream site.uplinks.fiber.gateway fiberOutside;
-        lte = upstream site.uplinks.lte.gateway lteOutside;
+        edge-west = router "edge-west";
+        fiber = upstream wan site.uplinks.fiber.gateway fiberOutside;
+        lte = upstream backup site.uplinks.lte.gateway lteOutside;
         remote = {
           virtualisation.interfaces.eth1 = nic internet;
           networking.interfaces.eth1.ipv4 = {
@@ -154,13 +172,27 @@ let
           systemd.services.reflector = import ./reflector.nix pkgs 80;
         };
         client = {
-          virtualisation.interfaces.eth1 = nic lan;
+          virtualisation.interfaces = {
+            eth1 = nic lan;
+          }
+          // pkgs.lib.optionalAttrs (!pair) {
+            eth2 = nic isolated;
+          };
           systemd.network = {
             enable = true;
             networks."10-home" = {
               matchConfig.Name = "eth1";
               DHCP = "ipv4";
               dhcpV4Config.SendRelease = false;
+            };
+            networks."10-isolated" = pkgs.lib.mkIf (!pair) {
+              matchConfig.Name = "eth2";
+              DHCP = "ipv4";
+              dhcpV4Config = {
+                UseRoutes = false;
+                UseGateway = false;
+                UseDNS = false;
+              };
             };
             # A second DHCP identity for Kea's two-client failover threshold.
             networks."10-printer" = {
@@ -181,7 +213,7 @@ let
           ];
         };
       }
-      // (if pair then { router-02 = router "router-02"; } else { });
+      // (if pair then { edge-east = router "edge-east"; } else { });
 
       testScript =
         import ./scenario.nix { inherit site endpoint pair; }
@@ -248,7 +280,7 @@ let
                   )
                   fiber.succeed("nc -zw 2 ${blocked} 80")
                   client.fail("curl -fsS --max-time 3 http://${blocked}/")
-                  fiber.fail(f"nc -zw 2 {uplinks['fiber']['addresses']['router-01']} 9100")
+                  fiber.fail(f"nc -zw 2 {uplinks['fiber']['addresses']['edge-west']} 9100")
             ''
           else if solo then
             ''
@@ -271,7 +303,7 @@ let
                   translated("fiber")
 
               with subtest("unconfirmed administrator lockout rolls back without SSH access"):
-                  ssh = f"nc -zw 2 {home['addresses']['router-01']} 22222"
+                  ssh = f"nc -zw 2 {home['addresses']['edge-west']} 2207"
                   client.succeed(ssh)
                   previous = primary.succeed("readlink -f /run/current-system").strip()
                   lockout = "/run/booted-system/specialisation/lockout"
@@ -310,7 +342,7 @@ let
 
               with subtest("confirm a same-mode trial for this boot only"):
                   target = "/run/booted-system/specialisation/confirmed"
-                  external_dns("trial", "fiber", "router-01")
+                  external_dns("trial", "fiber", "edge-west")
                   primary.succeed(f"router-trial start {target} 60")
                   client.wait_until_succeeds(ssh, timeout=timeout)
                   client.wait_until_succeeds(
@@ -363,5 +395,6 @@ in
   router-deployment = import ./deployment.nix {
     inherit pkgs;
     r = host.my.router;
+    sshPorts = host.services.openssh.ports;
   };
 }

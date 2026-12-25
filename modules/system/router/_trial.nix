@@ -11,7 +11,7 @@ let
     # middle of a slow activation must not consume our only recovery attempt.
     until "$1/bin/switch-to-configuration" test && [[ /run/current-system -ef "$1" ]]; do
       if (( SECONDS >= 180 )); then
-        echo "Router rollback failed; recover through the PVE console" >&2
+        echo "Router rollback failed; recover through the local console" >&2
         exit 1
       fi
       echo "Retrying router rollback" >&2
@@ -104,7 +104,7 @@ in
           if ! set_profile "$target" || ! "$target/bin/switch-to-configuration" boot; then
             echo "Could not persist trial; restoring the previous boot configuration" >&2
             set_profile "$previous" && "$previous/bin/switch-to-configuration" boot ||
-              echo "Boot recovery failed; check the PVE console before rebooting" >&2
+              echo "Boot recovery failed; check the local console before rebooting" >&2
             exit 1
           fi
           echo "Persisted $target for future boots."

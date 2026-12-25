@@ -3,6 +3,9 @@
   endpoint,
   pair,
 }:
+let
+  auth = import ./dashboard-auth.nix;
+in
 ''
   import json
   from datetime import timedelta
@@ -10,7 +13,7 @@
   site = json.loads(r"""${builtins.toJSON site}""")
   ha = site["mode"] == "ha"
   endpoint = "${endpoint}"
-  routers = ${if pair then "[router_01, router_02]" else "[router_01]"}
+  routers = ${if pair then "[edge_west, edge_east]" else "[edge_west]"}
 
   timeout = timedelta(seconds=60)
   home = site["zones"]["home"]
@@ -38,7 +41,7 @@
       )
       if path:
           router.succeed(
-              f"ip -4 route show default | grep -F 'via {uplinks[path]['gateway']} dev eth1'"
+              f"ip -4 route show default | grep -F 'via {uplinks[path]['gateway']} dev {uplinks[path]['interface']}'"
           )
       else:
           router.succeed('test -z "$(ip -4 route show default)"')
@@ -46,7 +49,7 @@
 
   def check_role(router, active):
       for zone in [*uplinks.values(), *site["zones"].values()]:
-          interface = zone.get("interface", site["wan"])
+          interface = zone["interface"]
           match = f"ip -4 -o addr show dev {interface} | grep -F ' {zone['vip']}/32 '"
           if active:
               router.wait_until_succeeds(match, timeout=timeout)
@@ -63,7 +66,7 @@
       if ha:
           networks.append(site["sync"])
       for zone in networks:
-          interface = zone.get("interface", site["wan"])
+          interface = zone["interface"]
           router.wait_until_succeeds(
               f"ip -4 -o addr show dev {interface} | grep -F ' {zone['addresses'][name]}/24 '",
               timeout=timeout,
@@ -97,13 +100,13 @@
       records = {"router": gateway, "home": gateway}
       for reservation in home["dhcp"]["reservations"]:
           records[reservation["hostname"]] = reservation["ip"]
-      for name in ["router-01", "router-02"][: len(routers)]:
+      for name in ["edge-west", "edge-east"][: len(routers)]:
           records[name] = home["addresses"][name]
       if ha:
           records["iot"] = site["zones"]["iot"]["vip"]
       for name, address in records.items():
           client.wait_until_succeeds(
-              f"dig +short +tries=1 +time=1 @{gateway} {name}.home.arpa. A | grep -Fx {address}",
+              f"dig +short +tries=1 +time=1 @{gateway} {name}.lab.test. A | grep -Fx {address}",
               timeout=timeout,
           )
       client.succeed(
@@ -178,7 +181,7 @@
       isp.succeed("grep -x 1 /sys/class/net/eth1/carrier", f"nc -zw 2 {endpoint} 80")
 
 
-  with subtest("bring up the isolated transit network and elect router-01 first"):
+  with subtest("bring up the isolated transit network and elect edge-west first"):
       for machine_node in [remote, fiber, lte]:
           machine_node.start()
       for machine_node in [remote, fiber, lte]:
@@ -189,11 +192,11 @@
           isp.wait_until_succeeds(f"nc -zw 2 {endpoint} 80", timeout=timeout)
       primary = routers[0]
       primary.start()
-      wait_for_router(primary, "router-01", owner=True)
+      wait_for_router(primary, "edge-west", owner=True)
       if ha:
           standby = routers[1]
           standby.start()
-          wait_for_router(standby, "router-02", owner=False)
+          wait_for_router(standby, "edge-east", owner=False)
           check_role(primary, True)
 
   with subtest("real DHCP lease, local DNS, management access and fiber SNAT"):
@@ -202,18 +205,59 @@
       client_ip = lease()
       dns()
       translated("fiber")
-      external_dns("initial", "fiber", "router-01")
-      for name in ["router-01", "router-02"][: len(routers)]:
+      external_dns("initial", "fiber", "edge-west")
+      for name in ["edge-west", "edge-east"][: len(routers)]:
           client.wait_until_succeeds(
-              f"nc -zw 2 {home['addresses'][name]} 22222", timeout=timeout
+              f"nc -zw 2 {home['addresses'][name]} 2207", timeout=timeout
           )
           client.fail(f"nc -zw 2 {home['addresses'][name]} 9100")
-      client.fail(f"nc -zw 2 {gateway} 22222")
+      client.fail(f"nc -zw 2 {gateway} 2207")
       for isp, path in [(fiber, "fiber"), (lte, "lte")]:
-          wan_ip = uplinks[path]["addresses"]["router-01"]
-          isp.fail(f"nc -zw 2 {wan_ip} 22222", f"nc -zw 2 {wan_ip} 53")
+          wan_ip = uplinks[path]["addresses"]["edge-west"]
+          isp.fail(f"nc -zw 2 {wan_ip} 2207", f"nc -zw 2 {wan_ip} 53")
+
+  if not ha:
+      with subtest("a second untagged LAN has a separate lease, DNS and no management access"):
+          client.wait_until_succeeds(
+              "ip -4 addr show dev eth2 | grep -F 'inet 10.77.30.1'", timeout=timeout
+          )
+          client.succeed("dig +short @10.77.30.1 isolated.lab.test A | grep -Fx 10.77.30.1")
+          primary.succeed("grep -E '^10[.]77[.]30[.].*,600,[0-9]+,27,' /var/lib/kea/dhcp4.leases")
+          client.fail("nc -zw 2 10.77.30.2 2207")
 
   if ha:
+      def check_dashboard(domain, address, node):
+          client.wait_until_succeeds(
+              f"curl -4fsS --max-time 4 --cacert /run/{node}-ca.pem ${auth.login} "
+              f"--resolve {domain}:443:{address} https://{domain}/status.json -o /run/dashboard.json",
+              timeout=timeout,
+          )
+          snapshot = json.loads(client.succeed("cat /run/dashboard.json"))
+          assert snapshot["node"] == node, snapshot["node"]
+
+      def start_dashboard(router, node):
+          domain = f"{node}.lab.example.org"
+          cert_dir = f"/var/lib/acme/{domain}"
+          router.wait_for_unit(f"acme-{domain}.service", timeout=timeout)
+          ca = router.succeed(f"base64 -w0 {cert_dir}/chain.pem").strip()
+          client.succeed(f"echo {ca} | base64 -d > /run/{node}-ca.pem")
+          router.succeed(f"touch {cert_dir}/acme-success", "systemctl restart traefik.service")
+          router.wait_for_unit("traefik.service", timeout=timeout)
+          check_dashboard(domain, home["addresses"][node], node)
+
+      def check_active_dashboard(owner):
+          domain = "router.lab.example.org"
+          client.wait_until_succeeds(
+              f'test "$(dig +short +tries=1 +time=2 @{gateway} {domain}. A)" = {gateway}',
+              timeout=timeout,
+          )
+          check_dashboard(domain, gateway, owner)
+
+      with subtest("both node dashboards serve HTTPS and the shared name reaches edge-west"):
+          start_dashboard(primary, "edge-west")
+          start_dashboard(standby, "edge-east")
+          check_active_dashboard("edge-west")
+
       with subtest("the owner reconciles a lost forwarding readiness marker"):
           primary.succeed("rm /run/router-ha/ready")
           primary.wait_until_succeeds(
@@ -232,7 +276,7 @@
           standby.wait_until_succeeds(
               f"grep -F '{client_ip},{mac},' /var/lib/kea/dhcp4.leases", timeout=timeout
           )
-          client.succeed(f"ip route add {endpoint}/32 via {home['addresses']['router-02']}")
+          client.succeed(f"ip route add {endpoint}/32 via {home['addresses']['edge-east']}")
           client.fail(request)
           client.succeed(f"ip route del {endpoint}/32")
           translated("fiber")
@@ -247,10 +291,11 @@
               "ip -n iot link set iot20 up",
               f"ip -n iot route add default via {iot_gateway}",
               f"ip netns exec iot ping -c1 -W2 {iot_gateway}",
-              f"ip netns exec iot dig +short @{iot_gateway} iot.home.arpa. A | grep -Fx {iot_gateway}",
+              f"ip netns exec iot dig +short @{iot_gateway} iot.lab.test. A | grep -Fx {iot_gateway}",
           )
           client.fail(
-              f"ip netns exec iot nc -zw 2 {home['addresses']['router-01']} 22222",
+              f"ip netns exec iot nc -zw 2 {home['addresses']['edge-west']} 2207",
+              f"ip netns exec iot nc -zw 2 {gateway} 443",
               f"ip netns exec iot ping -c1 -W2 {client_ip}",
               f"ip netns exec iot {request}",
               "ping -c1 -W2 10.77.20.50",
@@ -262,7 +307,7 @@
           preferred(node, "lte")
           node.succeed("grep -x 1 /sys/class/net/eth1/carrier")
       translated("lte")
-      external_dns("failover", "lte", "router-01")
+      external_dns("failover", "lte", "edge-west")
 
   active = primary
   if ha:
@@ -277,7 +322,10 @@
           translated("lte")
           dns()
 
-      with subtest("router-02 enforces the promoted signature after LTE takeover"):
+      with subtest("the shared dashboard follows edge-east after takeover"):
+          check_active_dashboard("edge-east")
+
+      with subtest("edge-east enforces the promoted signature after LTE takeover"):
           client.fail(f"{request}fixture-promoted")
           wait_for_event(active, 1000002, "blocked")
           translated("lte")
@@ -320,7 +368,7 @@
       preferred(active, "fiber")
       active.succeed(f"jq -e '.paths.fiber.stableSeconds >= {site['recoverySeconds']}' {status}")
       translated("fiber")
-      external_dns("recovery", "fiber", "router-02" if ha else "router-01")
+      external_dns("recovery", "fiber", "edge-east" if ha else "edge-west")
 
   with subtest("an established LTE stream and its ACKs stay on LTE after fiber recovery"):
       # Only forwarded packets count, not the router's own periodic probes.
@@ -340,9 +388,9 @@
           )
           kea_state(active, "PARTNER-DOWN")
 
-      with subtest("router-01 rejoins and restores Kea contact without preempting router-02"):
+      with subtest("edge-west rejoins and restores Kea contact without preempting edge-east"):
           primary.start()
-          wait_for_router(primary, "router-01", owner=False)
+          wait_for_router(primary, "edge-west", owner=False)
           primary.fail(f"{kea_log} | grep -F LEASE_LOAD_ROW_ERROR")
           primary.wait_until_succeeds(f"{kea_log} | grep -F HA_SYNC_SUCCESSFUL", timeout=timeout)
           for node in routers:
@@ -351,7 +399,11 @@
           check_role(standby, True)
           translated("fiber")
 
-      with subtest("router-01 takes back a newly replicated idle fiber connection"):
+      with subtest("edge-west serves its node dashboard on standby without taking the shared name"):
+          start_dashboard(primary, "edge-west")
+          check_active_dashboard("edge-east")
+
+      with subtest("edge-west takes back a newly replicated idle fiber connection"):
           stream = idle_stream(primary, "fiber", 29002)
           check_role(primary, False)
           check_role(standby, True)
@@ -361,4 +413,7 @@
           resume_stream(stream)
           translated("fiber")
           dns()
+
+      with subtest("the shared dashboard returns to edge-west after failback"):
+          check_active_dashboard("edge-west")
 ''

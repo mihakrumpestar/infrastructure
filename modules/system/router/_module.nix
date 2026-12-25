@@ -23,18 +23,16 @@ let
     "udp"
   ];
   forwardPort = types.ints.between 1 65535;
-  nodes = types.submodule {
-    options = {
-      router-01 = required ip;
-      router-02 = required ip;
-    };
-  };
+  nodes = types.attrsOf ip;
+  suffix = types.strMatching "${label}([.]${label})*";
+  segments = builtins.attrValues r.zones ++ lib.optional (r.sync != null) r.sync;
   segment = {
+    interface = required iface;
     subnet = required (types.strMatching "${ipPattern}/([1-9]|[12][0-9]|30)");
     addresses = required nodes;
   };
   tagged = {
-    interface = required iface;
+    parent = required iface;
     vlan = required (types.ints.between 1 4094);
   };
   uplink = types.submodule (
@@ -57,6 +55,8 @@ let
             options = {
               downloadKbit = required types.ints.positive;
               uploadKbit = required types.ints.positive;
+              overhead = defaulted (types.ints.between (-64) 256) 0;
+              mpu = defaulted (types.ints.between 0 256) 0;
             };
           }
         )) null;
@@ -72,6 +72,9 @@ let
     options = {
       start = required ip;
       end = required ip;
+      # Persistent lease identity, independent of interface and zone ordering.
+      subnetId = required (types.ints.between 1 4294967294);
+      leaseSeconds = defaulted (types.ints.between 1 4294967294) 3600;
       # DHCP option 6 defaults to the zone's gateway (Unbound).
       dnsServer = defaulted (types.nullOr ip) null;
       reservations = defaulted (types.listOf (
@@ -87,7 +90,7 @@ let
   };
   zone = types.submodule {
     options = segment // {
-      interface = defaulted iface r.lan;
+      parent = defaulted (types.nullOr iface) null;
       vlan = defaulted (types.nullOr (types.ints.between 1 4094)) null;
       vip = required ip;
       management = defaulted types.bool false;
@@ -105,6 +108,7 @@ in
     ./_services.nix
     ./_ha.nix
     ./_inspection.nix
+    ./_dashboard.nix
     ./_trial.nix
   ];
 
@@ -118,25 +122,37 @@ in
       description = "Standalone owns its gateway addresses directly. HA uses VRRP, a dedicated sync VLAN and per-node probe addresses.";
     };
     node = mkOption {
-      type = types.enum [
-        "router-01"
-        "router-02"
-      ];
+      type = types.strMatching label;
       default = config.networking.hostName;
     };
-    wan = defaulted iface "wan0";
-    lan = defaulted iface "lan0";
-    macAddresses = defaulted (types.nullOr (
+    ha = defaulted (types.nullOr (
       types.submodule {
         options = {
-          wan = required unicastMac;
-          lan = required unicastMac;
+          primary = required (types.strMatching label);
+          standby = required (types.strMatching label);
+          virtualRouterId = required (types.ints.between 1 255);
+          primaryPriority = defaulted (types.ints.between 1 254) 150;
+          standbyPriority = defaulted (types.ints.between 1 254) 100;
         };
       }
     )) null;
+    # Leave empty when physical NICs already have stable names.
+    macAddresses = defaulted (types.attrsOf unicastMac) { };
+    wanInterfaces = mkOption {
+      internal = true;
+      readOnly = true;
+      type = types.listOf iface;
+      default = lib.unique (map (p: p.interface) r.paths);
+    };
+    lanInterfaces = mkOption {
+      internal = true;
+      readOnly = true;
+      type = types.listOf iface;
+      default = lib.unique (map (s: if s.parent == null then s.interface else s.parent) segments);
+    };
     uplinks = mkOption {
       type = types.attrsOf uplink;
-      description = "Named IPv4 uplinks sharing the WAN device, each with its own gateway and routing table.";
+      description = "Named IPv4 uplinks with individual gateways and routing tables. Several may share an interface.";
     };
     # Derive the order once. Attribute name ordering must not set the WAN policy.
     paths = mkOption {
@@ -158,7 +174,7 @@ in
             options = {
               # Never move an exposed service just because WAN preference changed.
               uplink = required (types.enum (builtins.attrNames r.uplinks));
-              zone = defaulted name "home";
+              zone = required name;
               protocol = required transport;
               port = required forwardPort;
               destination = required ip;
@@ -169,16 +185,67 @@ in
       );
     };
     sync = defaulted (types.nullOr (types.submodule { options = segment // tagged; })) null;
-    targets = defaulted (types.listOf ip) [
-      "1.1.1.1"
-      "9.9.9.9"
-    ];
+    targets = required (types.listOf ip);
     # Only enable when the configured probe targets serve DNS over UDP and TCP.
     dnsProbes = defaulted types.bool false;
+    probeIntervalSeconds = defaulted (types.ints.between 1 60) 1;
+    probeTimeoutSeconds = defaulted (types.ints.between 1 30) 1;
+    dnsProbeIntervalSeconds = defaulted (types.ints.between 1 3600) 5;
+    selectorSeconds = mkOption {
+      internal = true;
+      readOnly = true;
+      type = types.ints.positive;
+      # Allow a full probe after a fast round plus bounded application time.
+      default = r.probeIntervalSeconds + r.probeTimeoutSeconds + 4;
+    };
     failureRounds = defaulted (types.ints.between 1 60) 3;
     recoverySeconds = defaulted (types.ints.between 1 3600) 30;
     # Empty means the entire management zone, never another zone or WAN.
     administrators = defaulted (types.listOf ip) [ ];
+    dashboard = defaulted (types.nullOr (
+      types.submodule {
+        options = {
+          domain = mkOption {
+            type = types.strMatching domain;
+            description = "Private dashboard name. Configure its DNS-01 provider with security.acme.certs.<domain>.";
+          };
+          activeDomain = mkOption {
+            type = types.nullOr (types.strMatching domain);
+            default = null;
+            description = "Shared HTTPS name that follows the management VIP. Use the same name on both nodes.";
+          };
+          port = defaulted forwardPort 443;
+          basicAuthFile = mkOption {
+            type = types.strMatching "/run/[a-zA-Z0-9._/-]+";
+            description = "Runtime path to a dedicated htpasswd file readable by Traefik, never a hash in the Nix store.";
+          };
+        };
+      }
+    )) null;
+    dnsForwarders = mkOption {
+      description = "DNS-over-TLS resolvers. Connect to each IPv4 address on TCP 853 and verify its certificate against tlsName.";
+      type = types.listOf (
+        types.submodule {
+          options = {
+            address = required ip;
+            tlsName = required (
+              types.addCheck (types.strMatching domain) (
+                host: builtins.stringLength host <= 253 && builtins.match ipPattern host == null
+              )
+            );
+          };
+        }
+      );
+    };
+    localDomain = mkOption {
+      type = suffix;
+      description = "DHCP domain and local DNS suffix for router, node, zone and reserved host names. Unknown names stay local.";
+    };
+    localZones = mkOption {
+      type = types.listOf suffix;
+      default = [ ];
+      description = "Additional DNS suffixes kept local. Unknown names return NXDOMAIN instead of being forwarded.";
+    };
     # Redirect the whole subtree, with the most specific mapping winning.
     dnsOverrides = defaulted (types.addCheck (types.attrsOf ip) (
       records: builtins.all (key: builtins.match domain key != null) (builtins.attrNames records)
@@ -212,24 +279,20 @@ in
     )) [ ];
   };
 
-  config.assertions =
-    import ./_validate.nix { inherit lib r; }
-    ++ lib.optional (r.macAddresses != null) {
+  config.assertions = import ./_validate.nix { inherit lib r; } ++ [
+    {
       assertion =
-        r.macAddresses.wan != r.macAddresses.lan
-        && !(builtins.elem "00:00:00:00:00:00" (builtins.attrValues r.macAddresses));
-      message = "Router WAN and LAN need distinct, nonzero unicast MAC addresses.";
-    };
-  config.systemd.network.links = lib.mkIf (r.macAddresses != null) {
-    "10-router-wan" = {
-      matchConfig.MACAddress = r.macAddresses.wan;
-      linkConfig.Name = r.wan;
-    };
-    "10-router-lan" = {
-      matchConfig.MACAddress = r.macAddresses.lan;
-      linkConfig.Name = r.lan;
-    };
-  };
+        config.services.openssh.ports != [ ] && builtins.all (p: p > 0) config.services.openssh.ports;
+      message = "Router management requires at least one valid OpenSSH port.";
+    }
+  ];
+  config.systemd.network.links = lib.mapAttrs' (
+    interface: address:
+    lib.nameValuePair "10-router-${interface}" {
+      matchConfig.MACAddress = address;
+      linkConfig.Name = interface;
+    }
+  ) r.macAddresses;
   # A first-boot crash can leave nonempty but unreadable host keys. The
   # generator skips those on reboot. Flush once after key generation,
   # before sshd offers the new identity to management clients.
@@ -239,7 +302,6 @@ in
   config.services.openssh = {
     enable = true;
     openFirewall = lib.mkForce false;
-    ports = lib.mkForce [ 22222 ];
     settings = {
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;

@@ -6,11 +6,11 @@
 }:
 let
   r = config.my.router;
-  primary = r.node == "router-01";
-  peer = if primary then "router-02" else "router-01";
+  primary = r.node == r.ha.primary;
+  peer = if primary then r.ha.standby else r.ha.primary;
   zones = builtins.attrValues r.zones;
-  election = lib.findFirst (z: z.vlan == null) (lib.findFirst (z: z.management) null zones) zones;
-  segments = zones ++ map (uplink: uplink // { interface = r.wan; }) r.paths;
+  election = lib.findFirst (z: z.management) null zones;
+  segments = zones ++ r.paths;
   localAddresses = [
     "0.0.0.0"
     "127.0.0.0/8"
@@ -280,18 +280,12 @@ in
         inherit (election) interface;
         state = "BACKUP";
         noPreempt = true;
-        priority = if primary then 150 else 100;
-        virtualRouterId = 51;
+        priority = if primary then r.ha.primaryPriority else r.ha.standbyPriority;
+        inherit (r.ha) virtualRouterId;
         unicastSrcIp = election.addresses.${r.node};
         unicastPeers = [ election.addresses.${peer} ];
         trackInterfaces = builtins.filter (i: i != election.interface) (
-          lib.unique (
-            [
-              r.lan
-              r.wan
-            ]
-            ++ map (z: z.interface) zones
-          )
+          lib.unique (map (s: s.interface) segments)
         );
         trackScripts = [ "local_network" ];
         virtualIps = map (s: {

@@ -5,6 +5,17 @@ let
   segments = zones ++ lib.optional (r.sync != null) r.sync;
   networks = segments ++ r.paths;
   tagged = builtins.filter (s: s.vlan != null) segments;
+  devices = r.wanInterfaces ++ r.lanInterfaces;
+  macs = builtins.attrValues r.macAddresses;
+  clients = builtins.filter (z: z.dhcp != null) zones;
+  nodes =
+    if r.ha == null then
+      [ r.node ]
+    else
+      [
+        r.ha.primary
+        r.ha.standby
+      ];
   unique = xs: builtins.length xs == builtins.length (lib.unique xs);
   number = ip: builtins.foldl' (n: x: 256 * n + lib.toInt x) 0 (lib.splitString "." ip);
   range =
@@ -83,8 +94,16 @@ let
 in
 [
   (check (
-    ha == (r.sync != null) && (ha || r.node == "router-01")
-  ) "only router-01 can run standalone; HA requires a dedicated tagged sync segment.")
+    ha == (r.sync != null) && ha == (r.ha != null)
+  ) "only HA requires a node pair and dedicated tagged sync segment.")
+  (check (
+    unique nodes
+    && builtins.elem r.node nodes
+    && (r.ha == null || r.ha.primaryPriority > r.ha.standbyPriority)
+  ) "select distinct HA nodes and a higher priority for the primary.")
+  (check (builtins.all (
+    s: s.addresses == null || builtins.all (node: s.addresses ? ${node}) nodes
+  ) networks) "each addressed network needs an address for every active node.")
   (check (
     !ha || builtins.all (w: w.addresses != null) r.paths
   ) "paired routers need their own probe addresses in addition to each shared WAN address.")
@@ -108,19 +127,30 @@ in
   (check (builtins.all (n: builtins.match "[a-z][a-z0-9-]{0,30}" n != null) (
     builtins.attrNames r.zones
   )) "zone names must be short lowercase DNS labels.")
-  (check (
-    unique (
-      [
-        "lo"
-        r.wan
-        r.lan
-      ]
-      ++ map (z: z.interface) tagged
+  (check
+    (
+      builtins.all (s: (s.parent == null) == (s.vlan == null)) segments
+      && unique ([ "lo" ] ++ devices ++ map (s: s.interface) tagged)
+      && unique (map (s: "${s.parent}/${toString s.vlan}") tagged)
+      && unique (map (s: s.interface) segments)
     )
-    && unique (map (z: z.vlan) tagged)
-    && unique (map (z: z.interface) zones)
-    && builtins.all (z: z.vlan != null || z.interface == r.lan) zones
-  ) "use distinct interfaces and VLAN IDs; only one untagged zone is possible on the LAN device.")
+    "separate WAN and LAN interfaces; use one untagged zone and unique VLAN IDs per parent. Tagged segments require a parent."
+  )
+  (check (
+    unique macs
+    && !(builtins.elem "00:00:00:00:00:00" macs)
+    && builtins.all (i: builtins.elem i devices) (builtins.attrNames r.macAddresses)
+  ) "assign distinct, nonzero MAC addresses only to configured physical interfaces.")
+  (check (unique (map (z: z.dhcp.subnetId) clients)) "DHCP subnet IDs must be unique.")
+  (check (
+    r.dnsForwarders != [ ] && unique (map (f: f.address) r.dnsForwarders)
+  ) "configure at least one DNS-over-TLS forwarder with a distinct IPv4 address per resolver.")
+  (check (unique (
+    [ r.localDomain ]
+    ++ r.localZones
+    ++ builtins.attrNames r.dnsOverrides
+    ++ lib.unique r.blockedDomains
+  )) "local DNS zones, overrides and blocks must not conflict.")
   (check (builtins.all validNetwork networks) "use non-overlapping, aligned IPv4 networks with distinct usable node, VIP and gateway addresses.")
   (check (builtins.all validPool zones) "DHCP ranges must be ordered, in-subnet and exclude both nodes, VIP and unique reservations.")
   (check (!ha || r.portForwards == [ ]) "port forwarding requires standalone mode.")

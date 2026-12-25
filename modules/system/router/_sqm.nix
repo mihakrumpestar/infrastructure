@@ -15,10 +15,9 @@ let
   # tc class identifiers use hex, but priomap uses zero-based decimal indices.
   priomap = builtins.concatStringsSep " " (builtins.genList (_: toString count) 16);
   each = lib.concatMapStringsSep "\n";
-  devices = map (i: "sys-subsystem-net-devices-${utils.escapeSystemdPath i}.device") [
-    r.wan
-    r.lan
-  ];
+  interfaces = lib.unique (map (p: p.interface) shaped) ++ r.lanInterfaces;
+  devices = map (i: "sys-subsystem-net-devices-${utils.escapeSystemdPath i}.device") interfaces;
+  framing = p: "overhead ${toString p.sqm.overhead} mpu ${toString p.sqm.mpu}";
 in
 {
   config = lib.mkIf (shaped != [ ]) {
@@ -35,7 +34,7 @@ in
         type filter hook postrouting priority filter; policy accept;
         ${each (p: ''
           ct mark ${toString p.table} meta priority set 1:${p.band}
-          oifname "${r.wan}" ip saddr ${p.source} meta priority set 1:${p.band}
+          oifname "${p.interface}" ip saddr ${p.source} meta priority set 1:${p.band}
         '') shaped}
       }
     '';
@@ -60,22 +59,24 @@ in
         ProtectHome = true;
         NoNewPrivileges = true;
       };
-      # Each shaped path gets a CAKE band on both trunks. Ordinary TOS and
-      # unshaped paths go to the last band, after reverse NAT on the LAN.
+      # Uploads share the path's WAN band. Downloads are limited per
+      # physical LAN egress after reverse NAT, including its VLANs.
       script = ''
-        for dev in ${r.wan} ${r.lan}; do
+        for dev in ${toString interfaces}; do
           tc qdisc replace dev "$dev" root handle 1: prio bands ${toString (count + 1)} priomap ${priomap}
           tc qdisc replace dev "$dev" parent 1:${bypass} handle ${bypass}0: fq_codel
         done
         ${each (p: ''
-          tc qdisc replace dev ${r.wan} parent 1:${p.band} handle ${p.band}0: cake \
-            bandwidth ${toString p.sqm.uploadKbit}kbit besteffort split-gso overhead 44 mpu 84 nat dual-srchost
-          tc qdisc replace dev ${r.lan} parent 1:${p.band} handle ${p.band}0: cake \
-            bandwidth ${toString p.sqm.downloadKbit}kbit besteffort split-gso overhead 44 mpu 84 ingress dual-dsthost
+          tc qdisc replace dev ${p.interface} parent 1:${p.band} handle ${p.band}0: cake \
+            bandwidth ${toString p.sqm.uploadKbit}kbit besteffort split-gso ${framing p} nat dual-srchost
+          for dev in ${toString r.lanInterfaces}; do
+            tc qdisc replace dev "$dev" parent 1:${p.band} handle ${p.band}0: cake \
+              bandwidth ${toString p.sqm.downloadKbit}kbit besteffort split-gso ${framing p} ingress dual-dsthost
+          done
         '') shaped}
       '';
       postStop = ''
-        for dev in ${r.wan} ${r.lan}; do
+        for dev in ${toString interfaces}; do
           tc qdisc del dev "$dev" root handle 1: 2>/dev/null || true
         done
       '';

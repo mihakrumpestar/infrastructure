@@ -11,11 +11,18 @@ let
   zones = builtins.attrValues r.zones;
   management = builtins.head (builtins.filter (z: z.management) zones);
   clients = builtins.filter (z: z.dhcp != null) zones;
-  nodes = [ "router-01" ] ++ lib.optional ha "router-02";
+  nodes =
+    if ha then
+      [
+        r.ha.primary
+        r.ha.standby
+      ]
+    else
+      [ r.node ];
 
   subnet = z: {
-    # Keep lease subnet IDs stable when another zone is added or renamed.
-    id = if z.vlan == null then 1 else z.vlan + 1;
+    id = z.dhcp.subnetId;
+    valid-lifetime = z.dhcp.leaseSeconds;
     inherit (z) subnet interface;
     pools = [ { pool = "${z.dhcp.start} - ${z.dhcp.end}"; } ];
     reservations = map (host: {
@@ -34,7 +41,7 @@ let
       }
       {
         name = "domain-name";
-        data = "home.arpa";
+        data = r.localDomain;
       }
     ];
   };
@@ -55,11 +62,11 @@ let
     peers = map (name: {
       inherit name;
       url = "http://${r.sync.addresses.${name}}:8000/";
-      role = if name == "router-01" then "primary" else "standby";
+      role = if name == r.ha.primary then "primary" else "standby";
       auto-failover = true;
     }) nodes;
   };
-  record = name: ip: ''"${name}.home.arpa. IN A ${ip}"'';
+  record = name: ip: ''"${name}.${r.localDomain}. IN A ${ip}"'';
   filtering = r.dnsPolicyZones != { } || r.urlhausFile != null;
   # RPZ owners are relative to the policy zone, not absolute DNS names.
   header = ''
@@ -110,7 +117,6 @@ in
         persist = true;
         name = "/var/lib/kea/dhcp4.leases";
       };
-      valid-lifetime = 3600;
       subnet4 = map subnet clients;
     }
     // lib.optionalAttrs keaHa {
@@ -173,15 +179,14 @@ in
     settings.forward-zone = [
       {
         name = ".";
-        forward-addr = [
-          "1.1.1.1"
-          "9.9.9.9"
-        ];
+        forward-addr = map (f: "${f.address}@853#${f.tlsName}") r.dnsForwarders;
+        forward-tls-upstream = true;
         forward-first = false;
       }
     ];
     settings.server = {
       module-config = lib.mkIf filtering ''"respip validator iterator"'';
+      tls-cert-bundle = config.security.pki.caBundle;
       do-ip6 = false;
       ip-freebind = true;
       interface = [
@@ -192,13 +197,10 @@ in
         z.vip
       ]) zones;
       access-control = [ "127.0.0.1/32 allow" ] ++ map (z: "${z.subnet} allow") zones;
-      local-zone = [
-        ''"home.arpa." static''
-        # The old conditional forwarder for this suffix was our own VIP.
-        ''"localdomain." static''
-      ]
-      ++ lib.mapAttrsToList (domain: _: ''"${domain}." redirect'') r.dnsOverrides
-      ++ map (domain: ''"${domain}." always_nxdomain'') (lib.unique r.blockedDomains);
+      local-zone =
+        map (suffix: ''"${suffix}." static'') ([ r.localDomain ] ++ r.localZones)
+        ++ lib.mapAttrsToList (domain: _: ''"${domain}." redirect'') r.dnsOverrides
+        ++ map (domain: ''"${domain}." always_nxdomain'') (lib.unique r.blockedDomains);
       local-data = [
         (record "router" management.vip)
       ]
