@@ -13,7 +13,8 @@ generated/
 .devenv/
 .pre-commit-config.yaml
 
-# Only the gitlink belongs in this repo, never a plain copy of the checkout.
+# Track only gitlinks, never plain copies of the checkouts.
 /secrets/
+/lib/router/
 
 .slim/deepwork/

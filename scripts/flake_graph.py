@@ -45,7 +45,10 @@ SYS_PREFIX = {"default": "sys", "optional": "opt", "type": "type", "router": "ro
 def find_nix_files():
     files = []
     for root, dirs, fnames in os.walk(REPO_ROOT):
-        dirs[:] = [d for d in dirs if d not in EXCLUDE_DIRS]
+        dirs[:] = [
+            d for d in dirs
+            if d not in EXCLUDE_DIRS and not (Path(root) / d / ".git").exists()
+        ]
         files += [
             Path(root) / f for f in fnames if f.endswith(".nix") and f != "flake.lock"
         ]
@@ -250,9 +253,18 @@ def extract_raw_imports(content, file_path):
 
 def get_flake_inputs():
     try:
-        # Public docs must be reproducible without fetching the private submodule.
+        # Show pinned submodules even when the checkout isn't initialized.
         lock = json.loads((REPO_ROOT / "flake.lock").read_text())
-        external, local = set(), {"secrets": "secrets (Git submodule)"}
+        paths = subprocess.check_output(
+            ["git", "config", "-f", str(REPO_ROOT / ".gitmodules"),
+             "--get-regexp", r"^submodule\..*\.path$"],
+            text=True,
+        )
+        external, local = set(), {}
+        for line in paths.splitlines():
+            key, path = line.split(maxsplit=1)
+            name = key.removeprefix("submodule.").removesuffix(".path")
+            local[name] = f"{path} (Git submodule)"
         nodes = lock["nodes"]
         for name, ref in nodes[lock["root"]]["inputs"].items():
             # A follows reference is a list of input names, not a node ID.

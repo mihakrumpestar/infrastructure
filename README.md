@@ -26,7 +26,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-18,717 non-blank lines, comments included and Markdown excluded.
+11,338 non-blank lines, comments included and Markdown excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -38,13 +38,13 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 | flake.nix        |     139 |
 | modules/den.nix  |     123 |
 | modules/hosts    |     461 |
-| modules/system   |  10,226 |
+| modules/system   |   2,847 |
 | modules/home     |   5,886 |
 | modules/users    |     235 |
-| modules (total)  |  16,931 |
+| modules (total)  |   9,552 |
 | packages (total) |     871 |
 | lib (total)      |     776 |
-| **Total**        |  18,717 |
+| **Total**        |  11,338 |
 
 </details>
 <!-- FAST_END -->
@@ -152,6 +152,7 @@ flowchart LR
         input_stylix["stylix"]:::input
         input_uiautomator2["uiautomator2"]:::input
         local_mutable_file["./lib/mutable-file"]:::local
+        local_nixos_router["lib/router (Git submodule)"]:::local
         local_nomad["./packages/nomad"]:::local
         local_opencode_plugins["./lib/opencode-plugins"]:::local
         local_secrets["secrets (Git submodule)"]:::local
@@ -190,31 +191,8 @@ flowchart LR
         opt_plasma["plasma"]:::aspect
         opt_podman["podman"]:::aspect
         opt_virtualization["virtualization"]:::aspect
-        router_dashboard["dashboard"]:::aspect
-        router_dashboard_package["_dashboard/package"]:::aspect
-        router_firewall["firewall"]:::aspect
-        router_ha["ha"]:::aspect
-        router_inspection["inspection"]:::aspect
-        router_module["module"]:::aspect
-        router_network["network"]:::aspect
-        router_protocol_events["protocol-events"]:::aspect
-        router_services["services"]:::aspect
-        router_sqm["sqm"]:::aspect
-        router_tests_dashboard_auth["_tests/dashboard-auth"]:::aspect
-        router_tests_dashboard["_tests/dashboard"]:::aspect
         router_tests["_tests"]:::aspect
-        router_tests_deployment["_tests/deployment"]:::aspect
-        router_tests_guest["_tests/guest"]:::aspect
-        router_tests_ha_recovery["_tests/ha-recovery"]:::aspect
         router_tests_preflight["_tests/preflight"]:::aspect
-        router_tests_probe_failure["_tests/probe-failure"]:::aspect
-        router_tests_probe_isp["_tests/probe-isp"]:::aspect
-        router_tests_reflector["_tests/reflector"]:::aspect
-        router_tests_scenario["_tests/scenario"]:::aspect
-        router_tests_site["_tests/site"]:::aspect
-        router_trial["trial"]:::aspect
-        router_validate["validate"]:::aspect
-        router_wan["wan"]:::aspect
         router["router"]:::aspect
         type_client["client"]:::aspect
         type_server["server"]:::aspect
@@ -314,7 +292,6 @@ flowchart LR
     host_personal_workstation --> opt_virtualization
     host_personal_workstation --> type_client
     host_router_01 --> router
-    host_router_01 --> router_protocol_events
     host_router_01 --> type_vm_guest
     host_vm_01 --> opt_nomad
     host_vm_01 --> type_server
@@ -343,6 +320,7 @@ flowchart LR
     input_stylix --> flake
     input_uiautomator2 --> flake
     local_mutable_file --> flake
+    local_nixos_router --> flake
     local_nomad --> flake
     local_opencode_plugins --> flake
     local_secrets --> flake
@@ -351,20 +329,6 @@ flowchart LR
     opt_docker --> opt_container_runtime
     opt_nomad --> opt_podman
     opt_podman --> opt_container_runtime
-    router --> router_module
-    router_module --> router_dashboard
-    router_module --> router_firewall
-    router_module --> router_ha
-    router_module --> router_inspection
-    router_module --> router_network
-    router_module --> router_services
-    router_module --> router_sqm
-    router_module --> router_trial
-    router_module --> router_wan
-    router_tests --> router_module
-    router_tests_deployment --> router_tests_guest
-    router_tests_deployment --> router_tests_probe_isp
-    router_tests_guest --> router_module
     sys_disks --> sys_disks_guest
     sys_disks --> sys_disks_physical
     sys_shell --> sys_shell_fonts
@@ -401,7 +365,8 @@ flowchart LR
 ```text
 infrastructure/
 ├── flake.nix, flake.lock          # Flake entry point and pinned inputs
-├── .gitmodules, secrets/          # Private Git submodule, pinned by the parent commit
+├── secrets/                       # Private site data and SOPS submodule
+├── lib/router/                    # nixos-router submodule
 ├── devenv.nix, Taskfile.yml       # Tooling shell and tasks (generate, ci)
 ├── modules/                       # Den aspects
 │   ├── den.nix                    # Host declarations and aspect composition
@@ -419,24 +384,25 @@ infrastructure/
 
 ## Clone and update
 
-Fleet builds require the private `secrets/` submodule. Choose one clone command:
+Fleet builds require `lib/router` (nixos-router) and the private `secrets/` submodule. The router repository is local only for now. See [Git setup](docs/Git.md#router-submodule) before initializing a second checkout.
 
 ```sh
 # Owner
-git clone --recurse-submodules git@github-personal:mihakrumpestar/infrastructure.git
+git clone git@github-personal:mihakrumpestar/infrastructure.git
 # Everyone else
 git clone https://github.com/mihakrumpestar/infrastructure.git
 ```
 
-From `infrastructure/`, save local changes in both repositories before updating:
+From `infrastructure/`, save local changes in all repositories before updating:
 
 ```sh
 git pull --ff-only --no-recurse-submodules
+git submodule update --init --checkout -- lib/router
 # Only with private access, including after a nonrecursive clone
 git submodule update --init --checkout -- secrets
 ```
 
-Panix reads tracked edits directly. Publish private changes first, then `git add -- secrets` in the parent. No `flake.lock` update is needed.
+Panix reads tracked edits directly. Publish submodule commits before their parent pins. No parent `flake.lock` update is needed.
 
 ## TODO
 

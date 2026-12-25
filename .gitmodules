@@ -2,3 +2,7 @@
 	path = secrets
 	url = ../infrastructure-secrets.git
 	branch = main
+[submodule "nixos-router"]
+	path = lib/router
+	url = ../nixos-router.git
+	branch = main

@@ -105,7 +105,7 @@ in
         dnsProbes = true;
         administrators = [ ]; # All addresses on the management LAN.
         inspection = "block";
-        rulesFile = pkgs.callPackage ../../system/router/_protocol-events.nix { };
+        rulesFile = pkgs.callPackage ../../../lib/router/modules/protocol-events.nix { };
         # Only promote specific protocol violations, not generic parser errors,
         # certificate warnings, ordinary heartbeats or resource limits.
         inspectSids = [

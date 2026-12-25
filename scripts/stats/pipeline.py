@@ -281,7 +281,7 @@ LOC_SKIP_BINARY_SUFFIXES = (".pyc", ".pyo")
 
 def count_loc(path: Path) -> int:
     """Count non-blank lines under path, skipping docs and generated files."""
-    if not path.exists():
+    if not path.exists() or (path / ".git").exists():
         return 0
     if path.is_file():
         if path.suffix in LOC_SKIP_SUFFIXES + LOC_SKIP_BINARY_SUFFIXES:
