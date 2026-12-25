@@ -35,6 +35,7 @@ in
           macAddresses
           uplinks
           zones
+          portForwards
           dnsOverrides
           blockedDomains
           allowedDomains
@@ -52,11 +53,6 @@ in
         };
 
         dnsProbes = true;
-        fiberSqm = {
-          downloadKbit = 332500;
-          uploadKbit = 95000;
-        };
-
         administrators = [ ]; # All addresses on the management LAN.
         inspection = "alert";
       };

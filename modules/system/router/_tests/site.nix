@@ -2,7 +2,8 @@
   pair ? false,
 }:
 let
-  uplink = prefix: {
+  uplink = prefix: table: priority: {
+    inherit table priority;
     subnet = "${prefix}.0/24";
     gateway = "${prefix}.1";
     vip = "${prefix}.10";
@@ -24,18 +25,19 @@ in
   wan = "eth1";
   lan = "eth2";
   uplinks = {
-    fiber = uplink "192.0.2";
-    lte = uplink "198.51.100";
+    # Marks deliberately differ from production and are not preference order.
+    fiber = uplink "192.0.2" 47 10 // {
+      sqm =
+        if pair then
+          {
+            downloadKbit = 50000;
+            uploadKbit = 20000;
+          }
+        else
+          null;
+    };
+    lte = uplink "198.51.100" 23 20;
   };
-  # Exercise shaping across takeover and keep the solo fixture unshaped.
-  fiberSqm =
-    if pair then
-      {
-        downloadKbit = 50000;
-        uploadKbit = 20000;
-      }
-    else
-      null;
   targets = [
     "203.0.113.8"
     "203.0.113.9"

@@ -13,7 +13,7 @@ in
   imports = [ ../_module.nix ];
   # Replay the evaluated Den options, letting the module derive read-only
   # probe sources again. Only the isolated VDE switches see these NICs.
-  my.router = r // {
+  my.router = removeAttrs r [ "paths" ] // {
     uplinks = builtins.mapAttrs (_: u: removeAttrs u [ "source" ]) r.uplinks;
     inherit macAddresses;
   };

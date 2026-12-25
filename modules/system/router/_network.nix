@@ -1,10 +1,6 @@
 { config, lib, ... }:
 let
   r = config.my.router;
-  uplinks = [
-    r.uplinks.fiber
-    r.uplinks.lte
-  ];
   zones = builtins.attrValues r.zones;
   segments = zones ++ lib.optional (r.sync != null) r.sync;
   vlanSegments = builtins.filter (s: s.vlan != null) segments;
@@ -28,16 +24,17 @@ let
       ConfigureWithoutCarrier = true;
     };
   };
-  # Never fall through to the other gateway when a path's default disappears.
+  # Every mark must take precedence over every source rule. Keep room for
+  # an unreachable rule after each lookup so a missing route cannot leak.
+  sourceStart = lib.max 120 (110 + 2 * builtins.length r.paths);
   rules =
     index: s:
     let
-      table = 101 + index;
       pair = priority: match: [
         (
           match
           // {
-            Table = table;
+            Table = s.table;
             Priority = priority;
             Family = "ipv4";
           }
@@ -52,8 +49,8 @@ let
         )
       ];
     in
-    pair (110 + index * 2) { FirewallMark = table; }
-    ++ pair (120 + index * 2) { From = "${s.source}/32"; };
+    pair (110 + index * 2) { FirewallMark = s.table; }
+    ++ pair (sourceStart + index * 2) { From = "${s.source}/32"; };
 in
 {
   networking = {
@@ -95,15 +92,15 @@ in
     );
     networks = {
       "10-router-wan" = network r.wan // {
-        address = lib.concatMap addresses uplinks;
-        routes = lib.imap0 (index: s: {
-          Table = 101 + index;
+        address = lib.concatMap addresses r.paths;
+        routes = map (s: {
+          Table = s.table;
           Destination = "0.0.0.0/0";
           Gateway = s.gateway;
           GatewayOnLink = true;
           PreferredSource = s.source;
-        }) uplinks;
-        routingPolicyRules = builtins.concatLists (lib.imap0 rules uplinks);
+        }) r.paths;
+        routingPolicyRules = builtins.concatLists (lib.imap0 rules r.paths);
       };
       "10-router-lan" = network r.lan // {
         address = lib.concatMap addresses (builtins.filter (s: s.vlan == null) zones);

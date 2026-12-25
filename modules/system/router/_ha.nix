@@ -10,7 +10,7 @@ let
   peer = if primary then "router-02" else "router-01";
   zones = builtins.attrValues r.zones;
   election = lib.findFirst (z: z.vlan == null) (lib.findFirst (z: z.management) null zones) zones;
-  segments = zones ++ map (uplink: uplink // { interface = r.wan; }) (builtins.attrValues r.uplinks);
+  segments = zones ++ map (uplink: uplink // { interface = r.wan; }) r.paths;
   localAddresses = [
     "0.0.0.0"
     "127.0.0.0/8"
@@ -178,18 +178,24 @@ let
     # the reply tuple printed by -e/-e -x. Only an end-to-end transfer can
     # verify port continuity here; the original sport is not a substitute.
     timeout -k 1 4 conntrack -L -f ipv4 | awk '
-      / mark=10[12]( |$)/ {
+      BEGIN {
+        ${lib.concatMapStringsSep "\n" (
+          p: ''vip["mark=${toString p.table}"] = "dst=${p.vip}"''
+        ) r.paths}
+      }
+      / mark=/ {
         tuple = $1
+        mark = reply = ""
         n = 0
         for (i = 2; i <= NF; i++) {
           if ($i ~ /^(src|dst|sport|dport)=/ && ++n <= 4) tuple = tuple " " $i
           if ($i ~ /^mark=/) mark = $i
           if ($i ~ /^dst=/) reply = $i
         }
+        if (!(mark in vip)) next
         key = tuple " " mark
         if (FILENAME == ARGV[1]) needed[key] = 1
-        else if ((mark == "mark=101" && reply == "dst=${r.uplinks.fiber.vip}") ||
-                 (mark == "mark=102" && reply == "dst=${r.uplinks.lte.vip}")) delete needed[key]
+        else if (reply == vip[mark]) delete needed[key]
       }
       END { if (length(needed)) { print "incomplete conntrack import:", length(needed); exit 1 } }
     ' expected -

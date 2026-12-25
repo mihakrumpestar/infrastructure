@@ -9,7 +9,7 @@ let
 in
 {
   systemd.services.router-wan = {
-    description = "Monitor both WAN paths and select the default for new flows";
+    description = "Monitor WAN paths and select the default for new flows";
     wantedBy = [ "multi-user.target" ];
     wants = [ "nftables.service" ];
     after = [
@@ -33,10 +33,16 @@ in
       DNS_PROBES = if r.dnsProbes then "yes" else "no";
       FAILURE_ROUNDS = toString r.failureRounds;
       RECOVERY_SECONDS = toString r.recoverySeconds;
-      FIBER_SOURCE = r.uplinks.fiber.source;
-      FIBER_GATEWAY = r.uplinks.fiber.gateway;
-      LTE_SOURCE = r.uplinks.lte.source;
-      LTE_GATEWAY = r.uplinks.lte.gateway;
+      UPLINKS = builtins.toJSON (
+        map (p: {
+          inherit (p)
+            name
+            table
+            source
+            gateway
+            ;
+        }) r.paths
+      );
     };
     serviceConfig = {
       Type = "exec";

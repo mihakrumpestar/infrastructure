@@ -13,22 +13,21 @@ let
   peer = if r.node == "router-01" then "router-02" else "router-01";
   each = xs: f: lib.concatMapStringsSep "\n" f xs;
   list = xs: builtins.concatStringsSep ", " xs;
-  paths = [
-    (
-      r.uplinks.fiber
-      // {
-        mark = "101";
-        name = "fiber";
-      }
-    )
-    (
-      r.uplinks.lte
-      // {
-        mark = "102";
-        name = "lte";
-      }
-    )
-  ];
+  inherit (r) paths;
+  mark = p: toString p.table;
+  forwards = map (
+    f:
+    f
+    // {
+      path = r.uplinks.${f.uplink};
+      interface = r.zones.${f.zone}.interface;
+      target =
+        f.destination + lib.optionalString (f.port != f.destinationPort) ":${toString f.destinationPort}";
+    }
+  ) r.portForwards;
+  reply =
+    f:
+    ''iifname "${f.interface}" ip saddr ${f.destination} ${f.protocol} sport ${toString f.destinationPort} ct direction reply ct status dnat ct mark ${mark f.path}'';
   # Never classify routed LAN, management, sync or upstream administration as Internet.
   local = list (map (s: s.subnet) (segments ++ paths));
   vips = zones ++ (map (p: p // { interface = r.wan; }) paths);
@@ -65,13 +64,13 @@ in
           type ipv4_addr
           ${lib.optionalString (r.blockedAddresses != [ ]) "elements = { ${list r.blockedAddresses} }"}
         }
-        counter fiber_tx {}
-        counter fiber_rx {}
-        counter lte_tx {}
-        counter lte_rx {}
+        ${each paths (p: ''
+          counter ${p.name}_tx {}
+          counter ${p.name}_rx {}
+        '')}
         counter denied_input {}
         counter denied_forward {}
-        ${lib.optionalString ha "counter conntrack_rx {}"}
+        ${lib.optionalString ha "counter conntrack_sync {}"}
 
         chain ingress {
           type filter hook prerouting priority mangle; policy accept;
@@ -79,8 +78,11 @@ in
           ${each zones (z: ''
             iifname "${z.interface}" ip saddr != ${z.subnet} ip saddr != 0.0.0.0 drop
           '')}
-          # Only the LAN-to-Internet direction needs a policy route. WAN replies
-          # must hit reverse NAT then use the main table to reach the client.
+          # Route server replies through the original uplink, not the current default.
+          ${each forwards (f: ''
+            ${reply f} meta mark set ct mark
+          '')}
+          # WAN replies use the main table to reach the client after reverse NAT.
           ip daddr { ${local}, 0.0.0.0/8, 127.0.0.0/8, 169.254.0.0/16, 224.0.0.0/3 } return
           ${each internet (z: ''
             iifname "${z.interface}" ip saddr ${z.subnet} ct direction original jump classify
@@ -89,9 +91,18 @@ in
         chain classify {
           meta mark set 0
           ct state new ct mark 0 ct mark set meta mark map @preferred
-          ct mark != { 101, 102 } counter name denied_forward drop
+          ct mark != { ${list (map mark paths)} } counter name denied_forward drop
           meta mark set ct mark
         }
+        ${lib.optionalString (forwards != [ ]) ''
+          chain prerouting {
+            type nat hook prerouting priority dstnat; policy accept;
+            # Uplinks share a device; the destination VIP selects the path.
+            ${each forwards (f: ''
+              iifname "${r.wan}" ip daddr ${f.path.vip} ${f.protocol} dport ${toString f.port} ct mark set ${mark f.path} counter dnat ip to ${f.target}
+            '')}
+          }
+        ''}
         chain output {
           type filter hook output priority filter; policy accept;
           oifname "lo" accept
@@ -110,7 +121,7 @@ in
           ct state invalid drop
           ip saddr @blocked drop
           ${lib.optionalString (ha && r.sync != null) ''
-            iifname "${r.sync.interface}" ip saddr ${r.sync.addresses.${peer}} ip daddr ${r.sync.addresses.${r.node}} udp dport 3780 counter name conntrack_rx accept
+            iifname "${r.sync.interface}" ip saddr ${r.sync.addresses.${peer}} ip daddr ${r.sync.addresses.${r.node}} udp dport 3780 counter name conntrack_sync accept
             iifname "${r.sync.interface}" ip saddr ${r.sync.addresses.${peer}} ip daddr ${r.sync.addresses.${r.node}} tcp dport 8000 accept
           ''}
           ct state established,related accept
@@ -135,6 +146,10 @@ in
           ip saddr @blocked drop
           ip daddr @blocked drop
           ${lib.optionalString ha "iifname != @owner counter name denied_forward drop"}
+          ${each forwards (f: ''
+            iifname "${r.wan}" oifname "${f.interface}" ip daddr ${f.destination} ${f.protocol} dport ${toString f.destinationPort} ct direction original ct status dnat ct mark ${mark f.path} counter name ${f.uplink}_rx accept
+            ${reply f} oifname "${r.wan}" ct state established jump outbound
+          '')}
           ${each r.permits (
             p:
             let
@@ -154,12 +169,12 @@ in
         }
         chain outbound {
           ${each paths (p: ''
-            ct mark ${p.mark} meta mark ${p.mark} rt ip nexthop ${p.gateway} counter name ${p.name}_tx accept
+            ct mark ${mark p} meta mark ${mark p} rt ip nexthop ${p.gateway} counter name ${p.name}_tx accept
           '')}
         }
         chain inbound {
           ${each paths (p: ''
-            ct mark ${p.mark} counter name ${p.name}_rx accept
+            ct mark ${mark p} counter name ${p.name}_rx accept
           '')}
         }
         ${lib.optionalString (r.inspection != "off") ''
@@ -168,19 +183,10 @@ in
             queue num 0 bypass
           }
         ''}
-        ${lib.optionalString (r.fiberSqm != null) ''
-          # Classify after routing and inspection, without changing any
-          # routing mark. Existing flows keep their class through failover.
-          chain fiber_sqm {
-            type filter hook postrouting priority filter; policy accept;
-            ct mark 101 meta priority set 1:1
-            oifname "${r.wan}" ip saddr ${r.uplinks.fiber.source} meta priority set 1:1
-          }
-        ''}
         chain postrouting {
           type nat hook postrouting priority srcnat; policy accept;
           ${each paths (p: ''
-            oifname "${r.wan}" ct mark ${p.mark} snat ip to ${p.vip}
+            oifname "${r.wan}" ct mark ${mark p} snat ip to ${p.vip}
           '')}
         }
       '';

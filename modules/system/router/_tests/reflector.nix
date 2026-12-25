@@ -1,4 +1,4 @@
-pkgs:
+pkgs: port:
 let
   # socat forks once per connection and leaves stderr connected to the journal.
   respond = pkgs.writeShellScript "router-test-response" ''
@@ -16,5 +16,5 @@ let
 in
 {
   wantedBy = [ "multi-user.target" ];
-  serviceConfig.ExecStart = "${pkgs.socat}/bin/socat TCP4-LISTEN:80,reuseaddr,fork EXEC:${respond}";
+  serviceConfig.ExecStart = "${pkgs.socat}/bin/socat TCP4-LISTEN:${toString port},reuseaddr,fork EXEC:${respond}";
 }

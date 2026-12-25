@@ -139,7 +139,7 @@
       )
 
 
-  def idle_stream(replica, path, port, mark):
+  def idle_stream(replica, path, port):
       remote.succeed("rm -f /run/resume")
       stream = f"/run/stream-{port}"
       client.succeed(
@@ -152,7 +152,7 @@
       if replica is not None:
           replica.wait_until_succeeds(
               "conntrackd -C /etc/conntrackd/conntrackd.conf -e "
-              f"| grep ESTABLISHED | grep -F 'sport={port} ' | grep -w 'mark={mark}'",
+              f"| grep ESTABLISHED | grep -F 'sport={port} ' | grep -w 'mark={uplinks[path]['table']}'",
               timeout=timeout,
           )
       client.fail(f"grep -Fx resumed {stream}")
@@ -267,7 +267,7 @@
   active = primary
   if ha:
       with subtest("abrupt loss of the owner while a translated LTE connection is idle"):
-          stream = idle_stream(standby, "lte", 29001, 102)
+          stream = idle_stream(standby, "lte", 29001)
           check_role(standby, False)
           primary.crash()
           active = standby
@@ -311,7 +311,7 @@
       probes(lte, True)
       preferred(active, "lte")
       translated("lte")
-      held_lte = idle_stream(None, "lte", 29003, 102)
+      held_lte = idle_stream(None, "lte", 29003)
       probes(fiber, True)
       active.wait_until_succeeds(
           f"""jq -e '.paths.fiber.healthy and .preferred == "lte"' {status}""",
@@ -352,7 +352,7 @@
           translated("fiber")
 
       with subtest("router-01 takes back a newly replicated idle fiber connection"):
-          stream = idle_stream(primary, "fiber", 29002, 101)
+          stream = idle_stream(primary, "fiber", 29002)
           check_role(primary, False)
           check_role(standby, True)
           standby.crash()

@@ -7,21 +7,45 @@
 }:
 let
   r = config.my.router;
-  sqm = r.fiberSqm;
+  shaped = lib.imap1 (i: p: p // { band = lib.toHexString i; }) (
+    builtins.filter (p: p.sqm != null) r.paths
+  );
+  count = builtins.length shaped;
+  bypass = lib.toHexString (count + 1);
+  # tc class identifiers use hex, but priomap uses zero-based decimal indices.
+  priomap = builtins.concatStringsSep " " (builtins.genList (_: toString count) 16);
+  each = lib.concatMapStringsSep "\n";
   devices = map (i: "sys-subsystem-net-devices-${utils.escapeSystemdPath i}.device") [
     r.wan
     r.lan
   ];
 in
 {
-  config = lib.mkIf (sqm != null) {
+  config = lib.mkIf (shaped != [ ]) {
+    assertions = [
+      {
+        assertion = count <= 15;
+        message = "router: prio supports 16 bands; reserve one for unshaped traffic.";
+      }
+    ];
+    # Classify after routing and inspection without changing routing marks.
+    # Router-originated traffic uses the path's source rather than a flow mark.
+    networking.nftables.tables.router.content = lib.mkAfter ''
+      chain uplink_sqm {
+        type filter hook postrouting priority filter; policy accept;
+        ${each (p: ''
+          ct mark ${toString p.table} meta priority set 1:${p.band}
+          oifname "${r.wan}" ip saddr ${p.source} meta priority set 1:${p.band}
+        '') shaped}
+      }
+    '';
     boot.kernelModules = [
       "sch_cake"
       "sch_prio"
       "sch_fq_codel"
     ];
     systemd.services.router-sqm = {
-      description = "Shape fiber Internet traffic without limiting LTE or local routing";
+      description = "Shape configured uplinks independently without limiting local routing";
       wantedBy = [ "multi-user.target" ] ++ devices;
       bindsTo = devices;
       after = [ "systemd-networkd.service" ] ++ devices;
@@ -36,22 +60,19 @@ in
         ProtectHome = true;
         NoNewPrivileges = true;
       };
-      # Only explicit class 1:1 enters the shaper. All ordinary TOS values
-      # default to 1:2. Use one aggregate downlink across the entire LAN
-      # trunk, after reverse NAT has exposed each client's address.
+      # Each shaped path gets a CAKE band on both trunks. Ordinary TOS and
+      # unshaped paths go to the last band, after reverse NAT on the LAN.
       script = ''
-        configure() {
-          dev=$1
-          rate=$2
-          shift 2
-          tc qdisc replace dev "$dev" root handle 1: prio bands 2 \
-            priomap 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
-          tc qdisc replace dev "$dev" parent 1:2 handle 20: fq_codel
-          tc qdisc replace dev "$dev" parent 1:1 handle 10: cake bandwidth "''${rate}kbit" \
-            besteffort split-gso overhead 44 mpu 84 "$@"
-        }
-        configure ${r.wan} ${toString sqm.uploadKbit} nat dual-srchost
-        configure ${r.lan} ${toString sqm.downloadKbit} ingress dual-dsthost
+        for dev in ${r.wan} ${r.lan}; do
+          tc qdisc replace dev "$dev" root handle 1: prio bands ${toString (count + 1)} priomap ${priomap}
+          tc qdisc replace dev "$dev" parent 1:${bypass} handle ${bypass}0: fq_codel
+        done
+        ${each (p: ''
+          tc qdisc replace dev ${r.wan} parent 1:${p.band} handle ${p.band}0: cake \
+            bandwidth ${toString p.sqm.uploadKbit}kbit besteffort split-gso overhead 44 mpu 84 nat dual-srchost
+          tc qdisc replace dev ${r.lan} parent 1:${p.band} handle ${p.band}0: cake \
+            bandwidth ${toString p.sqm.downloadKbit}kbit besteffort split-gso overhead 44 mpu 84 ingress dual-dsthost
+        '') shaped}
       '';
       postStop = ''
         for dev in ${r.wan} ${r.lan}; do

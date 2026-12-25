@@ -3,7 +3,7 @@ let
   ha = r.mode == "ha";
   zones = builtins.attrValues r.zones;
   segments = zones ++ lib.optional (r.sync != null) r.sync;
-  networks = segments ++ builtins.attrValues r.uplinks;
+  networks = segments ++ r.paths;
   tagged = builtins.filter (s: s.vlan != null) segments;
   unique = xs: builtins.length xs == builtins.length (lib.unique xs);
   number = ip: builtins.foldl' (n: x: 256 * n + lib.toInt x) 0 (lib.splitString "." ip);
@@ -31,6 +31,7 @@ let
     (if s.addresses == null then [ ] else builtins.attrValues s.addresses)
     ++ lib.optional (s ? vip) s.vip
     ++ lib.optional (s ? gateway) s.gateway;
+  outsidePool = d: addr: d == null || number addr < number d.start || number addr > number d.end;
   validNetwork =
     s:
     let
@@ -48,7 +49,6 @@ let
     let
       d = z.dhcp;
       reserved = map (x: x.ip) d.reservations;
-      outside = addr: number addr < number d.start || number addr > number d.end;
     in
     d == null
     || (
@@ -62,8 +62,18 @@ let
       && number d.start <= number d.end
       && unique (fixed z ++ reserved)
       && unique (map (x: x.mac) d.reservations)
-      && builtins.all outside (fixed z ++ reserved)
+      && builtins.all (outsidePool d) (fixed z ++ reserved)
     );
+  validForward =
+    f:
+    let
+      z = r.zones.${f.zone};
+    in
+    r.zones ? ${f.zone}
+    && z.internet
+    && contains z f.destination
+    && !(builtins.elem f.destination (fixed z ++ r.blockedAddresses))
+    && outsidePool z.dhcp f.destination;
   management = builtins.filter (z: z.management) zones;
   adminZone = builtins.head management;
   check = assertion: message: {
@@ -76,8 +86,16 @@ in
     ha == (r.sync != null) && (ha || r.node == "router-01")
   ) "only router-01 can run standalone; HA requires a dedicated tagged sync segment.")
   (check (
-    !ha || builtins.all (w: w.addresses != null) (builtins.attrValues r.uplinks)
+    !ha || builtins.all (w: w.addresses != null) r.paths
   ) "paired routers need their own probe addresses in addition to each shared WAN address.")
+  (check (r.paths != [ ]) "configure at least one uplink.")
+  (check (builtins.all (
+    p: p.name != "none" && builtins.match "[a-z][a-z0-9_-]{0,30}" p.name != null
+  ) r.paths) "use short lowercase uplink names beginning with a letter; 'none' is reserved.")
+  (check (unique (
+    map (p: p.table) r.paths
+  )) "each uplink needs a distinct routing table and connection mark.")
+  (check (unique (map (p: p.priority) r.paths)) "each uplink needs a distinct priority.")
   (check
     (
       builtins.length management == 1
@@ -105,6 +123,11 @@ in
   ) "use distinct interfaces and VLAN IDs; only one untagged zone is possible on the LAN device.")
   (check (builtins.all validNetwork networks) "use non-overlapping, aligned IPv4 networks with distinct usable node, VIP and gateway addresses.")
   (check (builtins.all validPool zones) "DHCP ranges must be ordered, in-subnet and exclude both nodes, VIP and unique reservations.")
+  (check (!ha || r.portForwards == [ ]) "port forwarding requires standalone mode.")
+  (check (unique (
+    map (f: "${f.uplink}/${f.protocol}/${toString f.port}") r.portForwards
+  )) "each uplink, protocol and public port combination can have only one forward.")
+  (check (builtins.all validForward r.portForwards) "port forwards require an unblocked host outside the DHCP pool in the specified Internet-enabled zone.")
   (check (
     builtins.length r.targets >= 2
     && builtins.length r.targets <= 8

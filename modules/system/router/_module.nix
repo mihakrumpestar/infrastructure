@@ -18,6 +18,11 @@ let
   unicastMac = types.strMatching "[0-9a-f][02468ace](:[0-9a-f]{2}){5}";
   required = type: mkOption { inherit type; };
   defaulted = type: default: mkOption { inherit type default; };
+  transport = types.enum [
+    "tcp"
+    "udp"
+  ];
+  forwardPort = types.ints.between 1 65535;
   nodes = types.submodule {
     options = {
       router-01 = required ip;
@@ -35,9 +40,26 @@ let
   uplink = types.submodule (
     { config, ... }: {
       options = segment // {
+        table = mkOption {
+          type = types.ints.between 1 252;
+          description = "Stable routing table ID and connection mark. Keep it unchanged when renaming or reordering an uplink.";
+        };
+        priority = mkOption {
+          type = types.ints.positive;
+          default = config.table;
+          description = "Lower values take precedence for new connections.";
+        };
         addresses = defaulted (types.nullOr nodes) null;
         gateway = required ip;
         vip = required ip;
+        sqm = defaulted (types.nullOr (
+          types.submodule {
+            options = {
+              downloadKbit = required types.ints.positive;
+              uploadKbit = required types.ints.positive;
+            };
+          }
+        )) null;
         source = mkOption {
           type = ip;
           readOnly = true;
@@ -112,23 +134,40 @@ in
         };
       }
     )) null;
-    uplinks = required (
-      types.submodule {
-        options = {
-          fiber = required uplink;
-          lte = required uplink;
-        };
-      }
-    );
+    uplinks = mkOption {
+      type = types.attrsOf uplink;
+      description = "Named IPv4 uplinks sharing the WAN device, each with its own gateway and routing table.";
+    };
+    # Derive the order once. Attribute name ordering must not set the WAN policy.
+    paths = mkOption {
+      internal = true;
+      readOnly = true;
+      type = types.listOf types.raw;
+      default = builtins.sort (a: b: a.priority < b.priority) (
+        lib.mapAttrsToList (name: u: u // { inherit name; }) r.uplinks
+      );
+    };
     zones = required (types.attrsOf zone);
-    fiberSqm = defaulted (types.nullOr (
-      types.submodule {
-        options = {
-          downloadKbit = required types.ints.positive;
-          uploadKbit = required types.ints.positive;
-        };
-      }
-    )) null;
+    portForwards = mkOption {
+      description = "Forward an uplink's TCP or UDP port to a static address in a LAN zone. The destination port defaults to the public port.";
+      default = [ ];
+      type = types.listOf (
+        types.submodule (
+          { config, ... }:
+          {
+            options = {
+              # Never move an exposed service just because WAN preference changed.
+              uplink = required (types.enum (builtins.attrNames r.uplinks));
+              zone = defaulted name "home";
+              protocol = required transport;
+              port = required forwardPort;
+              destination = required ip;
+              destinationPort = defaulted forwardPort config.port;
+            };
+          }
+        )
+      );
+    };
     sync = defaulted (types.nullOr (types.submodule { options = segment // tagged; })) null;
     targets = defaulted (types.listOf ip) [
       "1.1.1.1"
@@ -165,12 +204,7 @@ in
         options = {
           from = required name;
           to = required name;
-          protocol = required (
-            types.enum [
-              "tcp"
-              "udp"
-            ]
-          );
+          protocol = required transport;
           port = required types.port;
           destination = required ip;
         };

@@ -151,7 +151,7 @@ let
               }
             '';
           };
-          systemd.services.reflector = import ./reflector.nix pkgs;
+          systemd.services.reflector = import ./reflector.nix pkgs 80;
         };
         client = {
           virtualisation.interfaces.eth1 = nic lan;

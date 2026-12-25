@@ -24,7 +24,7 @@
       # Simulate the point just after a snapshot was taken but a required
       # tuple vanished from the external cache. Use real commit and kernel
       # verification on every retry. A fresh (empty) snapshot would pass.
-      missing = f"udp src={client_ip} dst={endpoint} sport=29004 dport=29004 mark=101"
+      missing = f"udp src={client_ip} dst={endpoint} sport=29004 dport=29004 mark={uplinks['fiber']['table']}"
       standby.succeed(
           "cd /run/router-ha && (flock 9 && test -f master && "
           f"echo '{missing}' > expected && rm verified ready) 9>transition.lock"

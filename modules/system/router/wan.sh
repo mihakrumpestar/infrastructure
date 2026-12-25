@@ -1,7 +1,20 @@
 #!/usr/bin/env bash
-# Only select new flows. The two policy tables keep probes and existing
+# Only select new flows. Per-path policy tables keep probes and existing
 # connections on their own gateways, even when the main default changes.
 set -euo pipefail
+
+declare -A sources gateways marks next_dns
+load_paths() {
+    local rows name source gateway mark
+    rows=$(jq -er '.[] | [.name, .source, .gateway, .table] | @tsv' <<<"$UPLINKS")
+    sources=() gateways=() marks=() next_dns=()
+    while IFS=$'\t' read -r name source gateway mark; do
+        sources[$name]=$source
+        gateways[$name]=$gateway
+        marks[$name]=$mark
+        next_dns[$name]=0
+    done <<<"$rows"
+}
 
 dns_answer() {
     local answer
@@ -16,7 +29,7 @@ probe() {
     local source=$1 target pid ok=false udp=false tcp=false
     local -a jobs=()
     local -a datagrams=() streams=()
-    for target in "${targets[@]}"; do
+    for target in "${probe_targets[@]}"; do
         timeout -k 0.1 1 ping -4 -n -c 1 -W 0.8 -I "$source" "$target" >/dev/null 2>&1 &
         jobs+=("$!")
         if [[ $2 == yes ]]; then
@@ -44,9 +57,10 @@ clock() {
     ticks=$((10#${uptime/./}))
 }
 
+# Arguments are the names that passed this round, not preference order.
 decide() {
-    jq -c --argjson now "$ticks" --argjson fiber "$fiber" --argjson lte "$lte" \
-        --argjson limit "$FAILURE_ROUNDS" --argjson hold "$RECOVERY_SECONDS" '
+    jq -c --argjson now "$ticks" --argjson uplinks "$UPLINKS" \
+        --argjson limit "$FAILURE_ROUNDS" --argjson hold "$RECOVERY_SECONDS" --args '
         def update($ok):
             (if $ok then 0 else (.failedRounds // 0) + 1 end) as $misses |
             (if $ok then (.stableSince // $now) else null end) as $since |
@@ -57,69 +71,78 @@ decide() {
         # previous preference only to avoid premature failback on restart.
         if .sampleTime == null or $now < .sampleTime or $now - .sampleTime >= 300
         then .paths = {} else . end |
+        .paths as $old |
+        ($uplinks | map(.name)) as $names |
         .sampleTime = $now |
-        .paths.fiber |= update($fiber) |
-        .paths.lte |= update($lte) |
-        .preferred = (
-            if .paths.fiber.healthy | not then
-                if .paths.lte.healthy then "lte" else null end
-            elif .preferred == "lte" and .paths.lte.healthy and
-                 (($fiber | not) or .paths.fiber.stableSeconds < $hold) then "lte"
-            else "fiber" end
-        )' <<<"$previous"
+        # Rebuild from configuration so removed paths cannot survive reload.
+        .paths = (reduce $names[] as $name ({};
+            .[$name] = ($old[$name] | update($ARGS.positional | index($name) != null))
+        )) |
+        # A healthy incumbent yields only to a better, stable path. Without
+        # one, take the best healthy path immediately or withdraw everything.
+        (.preferred != null and .paths[.preferred].healthy) as $keep |
+        .preferred = [
+            $names[] as $name |
+            select(.paths[$name].healthy and
+                   (($keep | not) or $name == .preferred or .paths[$name].stableSeconds >= $hold)) |
+            $name
+        ][0]' "$@" <<<"$previous"
 }
 
 apply() {
-    local choice=$1 mark gateway source error rc=0
+    local choice=$1 error rc=0
     local -a owner=(proto 186 metric 55)
     local flush="flush map inet router preferred"
-    case "$choice" in
-        fiber) mark=101; gateway=$FIBER_GATEWAY; source=$FIBER_SOURCE ;;
-        lte)   mark=102; gateway=$LTE_GATEWAY; source=$LTE_SOURCE ;;
-        none)
-            # Always try both withdrawals, including during firewall reload.
-            timeout 1 nft -f - <<<"$flush" || rc=1
-            if ! error=$(timeout 1 ip -4 route del default "${owner[@]}" 2>&1); then
-                if [[ $error != *"No such process"* ]]; then
-                    echo "Default withdrawal failed: $error" >&2
-                    rc=1
-                fi
+    if [[ $choice == none ]]; then
+        # Always try both withdrawals, including during firewall reload.
+        timeout 1 nft -f - <<<"$flush" || rc=1
+        if ! error=$(timeout 1 ip -4 route del default "${owner[@]}" 2>&1); then
+            if [[ $error != *"No such process"* ]]; then
+                echo "Default withdrawal failed: $error" >&2
+                rc=1
             fi
-            return "$rc" ;;
-        *) return 1 ;;
-    esac
-    timeout 1 ip -4 route replace default via "$gateway" dev "$WAN" src "$source" "${owner[@]}" || return 1
+        fi
+        return "$rc"
+    fi
+    [[ -n ${marks[$choice]-} ]] || return 1
+    timeout 1 ip -4 route replace default via "${gateways[$choice]}" dev "$WAN" \
+        src "${sources[$choice]}" "${owner[@]}" || return 1
     # Renew the six-second selector in one transaction, without a gap.
     timeout 1 nft -f - <<EOF
 $flush
-add element inet router preferred { 0 : $mark }
+add element inet router preferred { 0 : ${marks[$choice]} }
 EOF
 }
 
 round() {
-    local start fiber_pid lte_pid fiber=false lte=false current choice check_fiber=no check_lte=no
+    local start name check current choice
+    local -A pids
+    local -a passed=()
     clock
     start=$ticks
     # Limit periodic DNS traffic on healthy links. Recheck a failed path
     # every round so a cached failure cannot consume the failure budget.
-    if [[ $DNS_PROBES == yes ]]; then
-        if (( start >= next_fiber )); then check_fiber=yes; fi
-        if (( start >= next_lte )); then check_lte=yes; fi
-    fi
-    probe "$FIBER_SOURCE" "$check_fiber" & fiber_pid=$!
-    probe "$LTE_SOURCE" "$check_lte" & lte_pid=$!
-    if wait "$fiber_pid"; then fiber=true; fi
-    if wait "$lte_pid"; then lte=true; fi
-    if [[ $fiber == false ]]; then next_fiber=0
-    elif [[ $check_fiber == yes ]]; then next_fiber=$((start + 500)); fi
-    if [[ $lte == false ]]; then next_lte=0
-    elif [[ $check_lte == yes ]]; then next_lte=$((start + 500)); fi
+    for name in "${!sources[@]}"; do
+        check=no
+        if [[ $DNS_PROBES == yes ]] && (( start >= next_dns[$name] )); then
+            check=yes
+            next_dns[$name]=$((start + 500))
+        fi
+        probe "${sources[$name]}" "$check" & pids[$name]=$!
+    done
+    for name in "${!pids[@]}"; do
+        if wait "${pids[$name]}"; then
+            passed+=("$name")
+        else
+            next_dns[$name]=0
+        fi
+    done
     clock
     if (( ticks - start >= 300 )); then
         echo "Discarding stale WAN probe round" >&2
         return 1
     fi
-    current=$(decide)
+    current=$(decide "${passed[@]}")
     choice=$(jq -er '.preferred // "none"' <<<"$current")
     apply "$choice"
     printf '%s\n' "$current" >"$status.new"
@@ -141,8 +164,8 @@ main() {
         apply none
         return
     fi
-    read -ra targets <<<"$TARGETS"
-    next_fiber=0 next_lte=0
+    read -ra probe_targets <<<"$TARGETS"
+    load_paths
     status=$RUNTIME_DIRECTORY/status.json
     previous='{}'
     last=''
