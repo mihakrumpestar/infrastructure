@@ -26,7 +26,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-11,338 non-blank lines, comments included and Markdown excluded.
+11,361 non-blank lines, comments included and Markdown excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -37,14 +37,14 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 |:-----------------|--------:|
 | flake.nix        |     139 |
 | modules/den.nix  |     123 |
-| modules/hosts    |     461 |
-| modules/system   |   2,847 |
+| modules/hosts    |     477 |
+| modules/system   |   2,854 |
 | modules/home     |   5,886 |
 | modules/users    |     235 |
-| modules (total)  |   9,552 |
+| modules (total)  |   9,575 |
 | packages (total) |     871 |
 | lib (total)      |     776 |
-| **Total**        |  11,338 |
+| **Total**        |  11,361 |
 
 </details>
 <!-- FAST_END -->

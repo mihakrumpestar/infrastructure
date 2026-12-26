@@ -24,7 +24,7 @@ in
       den.aspects.vm-guest
       den.aspects.router
     ];
-    nixos = { config, pkgs, ... }: {
+    nixos = { config, ... }: {
       users.users.root.openssh.authorizedKeys.keys = [ data.ssh_authorized_keys.vms ];
 
       my.disks = {
@@ -46,6 +46,8 @@ in
           restartUnits = [ "traefik.service" ];
         };
         cloudflare_dns_token.sopsFile = sopsFile "router-01";
+        router_switch_login.sopsFile = sopsFile "router-01";
+        router_ap_login.sopsFile = sopsFile "router-01";
       };
       security.acme = {
         acceptTerms = true;
@@ -62,6 +64,20 @@ in
           domain = dashboardDomain;
           activeDomain = data.router-01.activeDashboardDomain;
           basicAuthFile = config.sops.secrets.dashboard_htpasswd.path;
+          devices = builtins.mapAttrs (
+            _: device:
+            removeAttrs device [
+              "driver"
+              "login"
+            ]
+            // {
+              poll = {
+                inherit (device) driver;
+                interval = if device.kind == "access-point" then 5 else 15;
+                credentialFile = config.sops.secrets.${device.login}.path;
+              };
+            }
+          ) data.router-01.dashboardDevices;
         };
         inherit (data.router-01)
           macAddresses
@@ -105,7 +121,7 @@ in
         dnsProbes = true;
         administrators = [ ]; # All addresses on the management LAN.
         inspection = "block";
-        rulesFile = pkgs.callPackage ../../../lib/router/modules/protocol-events.nix { };
+        rulesFile = "protocol-events";
         # Only promote specific protocol violations, not generic parser errors,
         # certificate warnings, ordinary heartbeats or resource limits.
         inspectSids = [
