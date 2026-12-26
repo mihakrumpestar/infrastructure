@@ -58,7 +58,7 @@ def render_loc_summary(entries: list[LocEntry]) -> str:
     )
     if total is None:
         total = sum(entry.lines for entry in leaves)
-    method = "comments included and Markdown excluded"
+    method = "comments included, Markdown and Git submodules excluded"
     return f"{total:,} non-blank lines, {method}."
 
 

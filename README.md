@@ -17,6 +17,7 @@ NixOS configuration repository for managing multiple hosts using flakes.
 | personal-workstation | Client | Lanzaboote | FIDO2 | FIDO2 | TPM | Default | Full |
 | personal-laptop | Client | Lanzaboote | FIDO2 | FIDO2 | TPM | Default | Full |
 | vm-01 | Server and VM guest | GRUB | None | Password | SSH key | Disabled | None |
+| router-01 | Router and firewall (VM guest) | GRUB | None | Console password, SSH key | SSH key | Disabled | None |
 | kiosk | Client (kiosk) | Lanzaboote | TPM2 | Auto | TPM | Full | Kiosk only |
 
 ## Build statistics
@@ -26,7 +27,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-11,361 non-blank lines, comments included and Markdown excluded.
+11,361 non-blank lines, comments included, Markdown and Git submodules excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -52,7 +53,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 ---
 
 <!-- HEAVY_START -->
-_Heavy tier: refreshed manually with `task generate-heavy`, budgeted under 5 minutes; package counts come from the built closures. Last measured 2026-11-19. Charts use the rounded snapshot values for the current hosts._
+_Heavy tier: refreshed manually with `task generate-heavy`, budgeted under 5 minutes; package counts come from the built closures. Last measured 2026-12-26._
 
 ### Fleet
 
@@ -60,17 +61,18 @@ One row per host, from the built system and home profiles.
 
 | Host                       | Desktop   |   Closure (GiB) |   System pkgs |   Home pkgs |   Services |   Secrets |
 |:---------------------------|:----------|----------------:|--------------:|------------:|-----------:|----------:|
-| kiosk                      | plasma    |           11.01 |         1,437 |         519 |         98 |         2 |
-| mihakrumpestar-work-laptop | plasma    |           38.43 |         6,527 |       5,588 |        107 |         3 |
-| personal-laptop            | plasma    |           38.16 |         6,520 |       5,588 |        106 |         3 |
-| personal-workstation       | plasma    |           39.16 |         6,578 |       5,591 |        106 |         4 |
-| vm-01                      | n/a       |            3.69 |           650 |         n/a |         71 |         2 |
+| kiosk                      | plasma    |           11.10 |         1,466 |         537 |        100 |         2 |
+| mihakrumpestar-work-laptop | plasma    |           36.53 |         2,885 |       1,744 |        110 |         4 |
+| personal-laptop            | plasma    |           36.09 |         2,878 |       1,743 |        109 |         3 |
+| personal-workstation       | plasma    |           36.90 |         2,904 |       1,746 |        109 |         4 |
+| router-01                  | n/a       |            4.15 |           672 |         n/a |         86 |         6 |
+| vm-01                      | n/a       |            6.04 |           689 |         n/a |         74 |         2 |
 
 ![Closure footprint chart: store footprint per host in GiB](assets/stats/closure-size.svg)
 
 ![Package counts chart: system and home package counts per host, from the built closures](assets/stats/package-counts.svg)
 
-Fleet-wide closure savings require a fresh measurement.
+Union closure 39.35 GiB; summing the hosts separately gives 130.80 GiB, so 70% is shared.
 
 ### Closure reuse
 
@@ -81,13 +83,14 @@ Share of each row host's closure that also appears in the column host's closure.
 <details>
 <summary>Reuse matrix</summary>
 
-| Host                       |   kiosk |   mihakrumpestar-work-laptop |   personal-laptop |   personal-workstation |   vm-01 |
-|:---------------------------|--------:|-----------------------------:|------------------:|-----------------------:|--------:|
-| kiosk                      |         |                          94% |               95% |                    94% |     46% |
-| mihakrumpestar-work-laptop |     23% |                              |               99% |                    99% |     11% |
-| personal-laptop            |     23% |                          99% |                   |                   100% |     11% |
-| personal-workstation       |     22% |                          99% |               99% |                        |     11% |
-| vm-01                      |     90% |                          90% |               90% |                    90% |         |
+| Host                       |   kiosk |   mihakrumpestar-work-laptop |   personal-laptop |   personal-workstation |   router-01 |   vm-01 |
+|:---------------------------|--------:|-----------------------------:|------------------:|-----------------------:|------------:|--------:|
+| kiosk                      |         |                          94% |               95% |                    94% |         45% |     46% |
+| mihakrumpestar-work-laptop |     51% |                              |               98% |                    98% |         24% |     26% |
+| personal-laptop            |     52% |                          99% |                   |                    99% |         24% |     26% |
+| personal-workstation       |     51% |                          98% |               98% |                        |         24% |     25% |
+| router-01                  |     83% |                          82% |               82% |                    82% |             |     86% |
+| vm-01                      |     87% |                          88% |               88% |                    88% |         88% |         |
 
 </details>
 <!-- HEAVY_END -->
