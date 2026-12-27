@@ -10,7 +10,6 @@
       }:
       {
         options.my.de.plasma = {
-          kiosk = lib.mkEnableOption "Kiosk mode for Plasma";
           laptop = lib.mkEnableOption "Laptop mode for Plasma";
         };
 
@@ -45,7 +44,7 @@
             {
               # Stylix resets writable splash settings when it applies the
               # theme. Keep the desktop visible while login apps load.
-              xdg.systemDirs.config = lib.mkIf (!config.my.de.plasma.kiosk) [
+              xdg.systemDirs.config = [
                 (toString (
                   pkgs.writeTextDir "ksplashrc" ''
                     [KSplash][$i]
@@ -133,11 +132,7 @@
                 };
 
                 # In minutes
-                kscreenlocker = {
-                  timeout = if config.my.de.plasma.kiosk then 0 else 30;
-                  autoLock = lib.mkIf config.my.de.plasma.kiosk false;
-                  lockOnResume = lib.mkIf config.my.de.plasma.kiosk false;
-                };
+                kscreenlocker.timeout = 30;
 
                 kwin = {
                   effects = {
@@ -252,19 +247,15 @@
                       whenLaptopLidClosed = "sleep";
                       inhibitLidActionWhenExternalMonitorConnected = true;
 
-                      dimDisplay = lib.mkIf (!config.my.de.plasma.kiosk) {
+                      dimDisplay = {
                         enable = true;
                         idleTimeout = dimDisplayIdleTimeout;
                       };
 
-                      turnOffDisplay =
-                        if config.my.de.plasma.kiosk then
-                          { idleTimeout = "never"; }
-                        else
-                          {
-                            idleTimeout = 2 * dimDisplayIdleTimeout;
-                            idleTimeoutWhenLocked = 60;
-                          };
+                      turnOffDisplay = {
+                        idleTimeout = 2 * dimDisplayIdleTimeout;
+                        idleTimeoutWhenLocked = 60;
+                      };
 
                       autoSuspend =
                         if config.my.de.plasma.laptop then

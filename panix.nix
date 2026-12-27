@@ -50,21 +50,14 @@ let
           null;
     };
 
-  encryptedMachine = hooks: {
-    bootstrap = {
-      diskEncryptionKeys = [
-        {
-          localPath = keyPath;
-          remotePath = keyPath;
-        }
-      ];
-      postBootstrapHooks = hooks;
-    };
+  encryptedMachine = {
+    bootstrap.diskEncryptionKeys = [
+      {
+        localPath = keyPath;
+        remotePath = keyPath;
+      }
+    ];
   };
-
-  enrollTpm =
-    device:
-    ''systemd-cryptenroll --unlock-key-file=${keyPath} --tpm2-device=auto --tpm2-with-pin=no --tpm2-pcrs="" --wipe-slot=all ${device}'';
 in
 {
   flags = {
@@ -78,14 +71,13 @@ in
     nixosConfigurations = builtins.mapAttrs withCacheSettings {
       # For these three machines, enroll FIDO2 interactively after reboot:
       # systemd-cryptenroll --fido2-device=auto --fido2-with-client-pin=no --fido2-with-user-presence=yes --wipe-slot=all /dev/nvme0n1p2
-      personal-workstation = encryptedMachine [ ];
-      personal-laptop = encryptedMachine [ ];
-      mihakrumpestar-work-laptop = encryptedMachine [ ];
+      personal-workstation = encryptedMachine;
+      personal-laptop = encryptedMachine;
+      mihakrumpestar-work-laptop = encryptedMachine;
 
       vm-01 = { };
       router-01.autoRollback = true;
-
-      kiosk = encryptedMachine [ (enrollTpm "/dev/nvme0n1p2") ];
+      kiosk-01 = { };
     };
   };
 }

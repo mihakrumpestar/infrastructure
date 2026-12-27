@@ -37,9 +37,12 @@
       excludes = [ den.aspects.networking ];
     };
 
-    kiosk = {
-      includes = [ den.aspects.kiosk ];
-      users.public-user.classes = [ "homeManager" ];
+    kiosk-01 = {
+      includes = [ den.aspects.kiosk-01 ];
+      excludes = [
+        den.aspects.plasma
+        den.aspects.peripherals
+      ];
     };
   };
 

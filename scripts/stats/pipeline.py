@@ -120,9 +120,10 @@ let
     c = cfg.${h}.config;
     plasma = safe c.services.desktopManager.plasma6.enable;
     gnome = safe c.services.desktopManager.gnome.enable;
+    cage = safe c.services.cage.enable;
   in {
     host = h;
-    de = if plasma == true then "plasma" else if gnome == true then "gnome" else null;
+    de = if cage == true then "cage" else if plasma == true then "plasma" else if gnome == true then "gnome" else null;
     hmUsers = safe (builtins.attrNames c.home-manager.users);
     services = safe (builtins.length (builtins.attrNames c.systemd.services));
     sopsSecrets = safe (builtins.length (builtins.attrNames c.sops.secrets));

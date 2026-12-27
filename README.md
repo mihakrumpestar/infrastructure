@@ -18,7 +18,7 @@ NixOS configuration repository for managing multiple hosts using flakes.
 | personal-laptop | Client | Lanzaboote | FIDO2 | FIDO2 | TPM | Default | Full |
 | vm-01 | Server and VM guest | GRUB | None | Password | SSH key | Disabled | None |
 | router-01 | Router and firewall (VM guest) | GRUB | None | Console password, SSH key | SSH key | Disabled | None |
-| kiosk | Client (kiosk) | Lanzaboote | TPM2 | Auto | TPM | Full | Kiosk only |
+| kiosk-01 | Home Assistant (Cage) | systemd-boot | None | Auto | SSH key | Full | None |
 
 ## Build statistics
 
@@ -27,7 +27,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-11,392 non-blank lines, comments included, Markdown and Git submodules excluded.
+11,228 non-blank lines, comments included, Markdown and Git submodules excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -37,15 +37,15 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 | Component        |   Lines |
 |:-----------------|--------:|
 | flake.nix        |     141 |
-| modules/den.nix  |     123 |
-| modules/hosts    |     477 |
-| modules/system   |   2,855 |
-| modules/home     |   5,914 |
-| modules/users    |     235 |
-| modules (total)  |   9,604 |
+| modules/den.nix  |     126 |
+| modules/hosts    |     472 |
+| modules/system   |   3,072 |
+| modules/home     |   5,585 |
+| modules/users    |     185 |
+| modules (total)  |   9,440 |
 | packages (total) |     871 |
 | lib (total)      |     776 |
-| **Total**        |  11,392 |
+| **Total**        |  11,228 |
 
 </details>
 <!-- FAST_END -->
@@ -53,7 +53,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 ---
 
 <!-- HEAVY_START -->
-_Heavy tier: refreshed manually with `task generate-heavy`, budgeted under 5 minutes; package counts come from the built closures. Last measured 2026-12-26._
+_Heavy tier: refreshed manually with `task generate-heavy`, budgeted under 5 minutes; package counts come from the built closures. Last measured 2026-12-27._
 
 ### Fleet
 
@@ -61,10 +61,10 @@ One row per host, from the built system and home profiles.
 
 | Host                       | Desktop   |   Closure (GiB) |   System pkgs |   Home pkgs |   Services |   Secrets |
 |:---------------------------|:----------|----------------:|--------------:|------------:|-----------:|----------:|
-| kiosk                      | plasma    |           11.10 |         1,466 |         537 |        100 |         2 |
-| mihakrumpestar-work-laptop | plasma    |           36.53 |         2,885 |       1,744 |        110 |         4 |
-| personal-laptop            | plasma    |           36.09 |         2,878 |       1,743 |        109 |         3 |
-| personal-workstation       | plasma    |           36.90 |         2,904 |       1,746 |        109 |         4 |
+| kiosk-01                   | cage      |            6.18 |           722 |         n/a |         80 |         3 |
+| mihakrumpestar-work-laptop | plasma    |           38.81 |         2,895 |       1,995 |        110 |         4 |
+| personal-laptop            | plasma    |           38.37 |         2,888 |       1,994 |        109 |         3 |
+| personal-workstation       | plasma    |           39.18 |         2,914 |       1,997 |        109 |         4 |
 | router-01                  | n/a       |            4.15 |           672 |         n/a |         86 |         6 |
 | vm-01                      | n/a       |            6.04 |           689 |         n/a |         74 |         2 |
 
@@ -72,7 +72,7 @@ One row per host, from the built system and home profiles.
 
 ![Package counts chart: system and home package counts per host, from the built closures](assets/stats/package-counts.svg)
 
-Union closure 39.35 GiB; summing the hosts separately gives 130.80 GiB, so 70% is shared.
+Union closure 41.68 GiB; summing the hosts separately gives 132.72 GiB, so 69% is shared.
 
 ### Closure reuse
 
@@ -83,14 +83,14 @@ Share of each row host's closure that also appears in the column host's closure.
 <details>
 <summary>Reuse matrix</summary>
 
-| Host                       |   kiosk |   mihakrumpestar-work-laptop |   personal-laptop |   personal-workstation |   router-01 |   vm-01 |
-|:---------------------------|--------:|-----------------------------:|------------------:|-----------------------:|------------:|--------:|
-| kiosk                      |         |                          94% |               95% |                    94% |         45% |     46% |
-| mihakrumpestar-work-laptop |     51% |                              |               98% |                    98% |         24% |     26% |
-| personal-laptop            |     52% |                          99% |                   |                    99% |         24% |     26% |
-| personal-workstation       |     51% |                          98% |               98% |                        |         24% |     25% |
-| router-01                  |     83% |                          82% |               82% |                    82% |             |     86% |
-| vm-01                      |     87% |                          88% |               88% |                    88% |         88% |         |
+| Host                       |   kiosk-01 |   mihakrumpestar-work-laptop |   personal-laptop |   personal-workstation |   router-01 |   vm-01 |
+|:---------------------------|-----------:|-----------------------------:|------------------:|-----------------------:|------------:|--------:|
+| kiosk-01                   |            |                          91% |               91% |                    91% |         81% |     84% |
+| mihakrumpestar-work-laptop |        27% |                              |               98% |                    98% |         24% |     26% |
+| personal-laptop            |        28% |                          99% |                   |                    99% |         24% |     25% |
+| personal-workstation       |        27% |                          98% |               98% |                        |         24% |     25% |
+| router-01                  |        83% |                          82% |               82% |                    82% |             |     86% |
+| vm-01                      |        88% |                          88% |               88% |                    88% |         88% |         |
 
 </details>
 <!-- HEAVY_END -->
@@ -187,8 +187,10 @@ flowchart LR
         sys_shell_zsh["shell/zsh"]:::aspect
         sys_style["style"]:::aspect
         opt_container_runtime["container-runtime"]:::aspect
+        opt_kiosk_session["kiosk-session"]:::aspect
         opt_consul["consul"]:::aspect
         opt_docker["docker"]:::aspect
+        opt_kiosk["kiosk"]:::aspect
         opt_nomad["nomad"]:::aspect
         opt_nvidia["nvidia"]:::aspect
         opt_peripherals["peripherals"]:::aspect
@@ -212,8 +214,6 @@ flowchart LR
         home_git["git"]:::aspect
         home_home_apps["home-apps"]:::aspect
         home_ide["ide"]:::aspect
-        home_kiosk_brightness["kiosk-brightness"]:::aspect
-        home_kiosk_browser["kiosk-browser"]:::aspect
         home_llm_agent["llm/agent"]:::aspect
         home_llm["llm"]:::aspect
         home_llm_t3code["llm/t3code"]:::aspect
@@ -231,8 +231,8 @@ flowchart LR
     end
 
     subgraph Hosts[Hosts]
-        host_kiosk["kiosk"]:::hosts
-        host_kiosk_hardware["hardware"]:::config
+        host_kiosk_01["kiosk-01"]:::hosts
+        host_kiosk_01_hardware["hardware"]:::config
         host_mihakrumpestar_work_laptop["mihakrumpestar-work-laptop"]:::hosts
         host_mihakrumpestar_work_laptop_hardware["hardware"]:::config
         host_personal_laptop["personal-laptop"]:::hosts
@@ -245,17 +245,18 @@ flowchart LR
 
     subgraph Users[Users]
         user_admin["admin"]:::users
-        user_kiosk["kiosk"]:::users
         user_krumpy_miha["krumpy-miha"]:::users
     end
 
 
-    den --> host_kiosk
+    den --> host_kiosk_01
     den --> host_mihakrumpestar_work_laptop
     den --> host_personal_laptop
     den --> host_personal_workstation
     den --> host_router_01
     den --> host_vm_01
+    den --> opt_peripherals
+    den --> opt_plasma
     den --> sys_core
     den --> sys_disks
     den --> sys_impermanence
@@ -267,18 +268,17 @@ flowchart LR
     den --> sys_shell
     den --> sys_style
     den --> user_admin
-    den --> user_kiosk
     den --> user_krumpy_miha
     flake --> den
-    home_kiosk_browser --> home_web_browser_policies
     home_llm --> home_llm_agent
     home_llm --> home_llm_t3code
     home_llm --> home_llm_ui
     home_storage --> home_storage_bisync
     home_storage --> home_storage_mount
     home_web_browser --> home_web_browser_policies
-    host_kiosk --> host_kiosk_hardware
-    host_kiosk --> type_client
+    host_kiosk_01 --> host_kiosk_01_hardware
+    host_kiosk_01 --> opt_kiosk
+    host_kiosk_01 --> type_client
     host_mihakrumpestar_work_laptop --> host_mihakrumpestar_work_laptop_hardware
     host_mihakrumpestar_work_laptop --> opt_docker
     host_mihakrumpestar_work_laptop --> opt_nomad
@@ -346,9 +346,6 @@ flowchart LR
     type_client --> opt_plasma
     type_server --> user_admin
     type_vm_guest --> user_admin
-    user_kiosk --> home_common
-    user_kiosk --> home_kiosk_brightness
-    user_kiosk --> home_kiosk_browser
     user_krumpy_miha --> home_autostart
     user_krumpy_miha --> home_clipboard
     user_krumpy_miha --> home_common
