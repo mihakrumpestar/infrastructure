@@ -77,6 +77,9 @@
     # Keep its own nixpkgs
     openchamber.url = "github:openchamber/openchamber";
 
+    # Track T3 Code releases independently of the weekly nixpkgs snapshot.
+    llm-agents.url = "github:numtide/llm-agents.nix";
+
     # DNS blocklists
     dns-adguard = {
       url = "github:AdguardTeam/HostlistsRegistry";

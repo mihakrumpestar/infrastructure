@@ -36,6 +36,7 @@
 
       stylix = {
         enable = true;
+        enableReleaseChecks = false;
         opacity = {
           desktop = 0.8;
           popups = 0.8;

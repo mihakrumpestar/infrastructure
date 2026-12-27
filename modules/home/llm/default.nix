@@ -9,6 +9,7 @@
     includes = [
       home.llm-agent
       home.llm-ui
+      home.t3code # Experimental
     ];
 
     homeManager = _: {

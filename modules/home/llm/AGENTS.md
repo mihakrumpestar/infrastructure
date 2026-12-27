@@ -18,7 +18,7 @@
 ## Challenge assumptions
 
 - Seek counterevidence before defending or reversing a conclusion. Reproduce bugs before editing. Compare with a working case. After two failures, including timeouts, change methods, not goals.
-- Check effective settings, installed and pinned versions, CLI help and matching upstream sources. Keenable for discovery, Context7 for gaps. Verify maintenance, support and deprecations against release history. Choose the latest compatible stable or supported LTS release.
+- Check effective settings, installed and pinned versions, CLI help and matching upstream sources. Verify maintenance, support and deprecations against release history. Choose the latest compatible stable or supported LTS release.
 - Verify edition, price and workflow. Reject options missing a hard requirement. Recommend the best fit. If none qualify, ask before relaxing constraints.
 
 ## Minimize what we maintain
@@ -40,10 +40,25 @@ Result first. One line for simple fixes. Distinguish what changed, what passed a
 
 For user-only steps, give the exact command and directory or UI path and expected result. After “done”, verify and resume.
 
-Default to plain English. Skip preambles, narration, em dashes and hard wraps. Reserve GitHub callouts for important details.
+Default to plain English. Skip preambles, narration, em dashes and hard wraps. Use GitHub callouts for important details.
 
-## Local defaults
+## Repository
 
 - Taskfile: `devenv shell -- task <name>`. Temporary tools: `nix shell`. Clean up your `/tmp/opencode` scratch files. Run approved long jobs in the background with completion notices.
-- Git: use the account’s `~/.ssh/config` alias for authorship and signing. Super Productivity: `spt`. Load `uiautomator2` for Android and `cdp` for Chrome automation.
+
+## MCPs and tools
+
+MCPs:
+
+- Web search and page retrival: `keenable`.
+- Shopping: use `apish` for 1688 and general marketplaces, `agentapigate` for Taobao/Tmall.
+- Code/library docs: `keenable` and `context7`.
+- LLM: `openrouter` for models information.
+
+Tools:
+
+- Git: use the account’s `~/.ssh/config` alias for authorship and signing.
+- Super Productivity: `spt`.
+- Android automation: `uiautomator2`.
+- Chrome automation: `cdp`.
 - Images: `gpt_imagegen`. Wallpapers: closest aspect ratio (`1672x941` for 16:9). Upscale locally: `image-upscale INPUT OUTPUT.png [WIDTHxHEIGHT]` (default `3840x2160`, center crop).

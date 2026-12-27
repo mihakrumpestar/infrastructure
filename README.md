@@ -27,7 +27,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-11,361 non-blank lines, comments included, Markdown and Git submodules excluded.
+11,392 non-blank lines, comments included, Markdown and Git submodules excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -36,16 +36,16 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 | Component        |   Lines |
 |:-----------------|--------:|
-| flake.nix        |     139 |
+| flake.nix        |     141 |
 | modules/den.nix  |     123 |
 | modules/hosts    |     477 |
-| modules/system   |   2,854 |
-| modules/home     |   5,886 |
+| modules/system   |   2,855 |
+| modules/home     |   5,914 |
 | modules/users    |     235 |
-| modules (total)  |   9,575 |
+| modules (total)  |   9,604 |
 | packages (total) |     871 |
 | lib (total)      |     776 |
-| **Total**        |  11,361 |
+| **Total**        |  11,392 |
 
 </details>
 <!-- FAST_END -->
@@ -141,6 +141,7 @@ flowchart LR
         input_impermanence["impermanence"]:::input
         input_import_tree["import-tree"]:::input
         input_lanzaboote["lanzaboote"]:::input
+        input_llm_agents["llm-agents"]:::input
         input_mattpocock_skills["mattpocock-skills"]:::input
         input_multiverse["multiverse"]:::input
         input_nix_index_database["nix-index-database"]:::input
@@ -215,6 +216,7 @@ flowchart LR
         home_kiosk_browser["kiosk-browser"]:::aspect
         home_llm_agent["llm/agent"]:::aspect
         home_llm["llm"]:::aspect
+        home_llm_t3code["llm/t3code"]:::aspect
         home_llm_ui["llm/ui"]:::aspect
         home_note_taking["note-taking"]:::aspect
         home_password_manager["password-manager"]:::aspect
@@ -270,6 +272,7 @@ flowchart LR
     flake --> den
     home_kiosk_browser --> home_web_browser_policies
     home_llm --> home_llm_agent
+    home_llm --> home_llm_t3code
     home_llm --> home_llm_ui
     home_storage --> home_storage_bisync
     home_storage --> home_storage_mount
@@ -309,6 +312,7 @@ flowchart LR
     input_impermanence --> flake
     input_import_tree --> flake
     input_lanzaboote --> flake
+    input_llm_agents --> flake
     input_mattpocock_skills --> flake
     input_multiverse --> flake
     input_nix_index_database --> flake

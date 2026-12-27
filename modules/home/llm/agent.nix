@@ -167,15 +167,6 @@ in
           '';
         };
 
-        # It is in nixpkgs, but out-of-date
-        tokscale = pkgs.writeShellApplication {
-          name = "tokscale";
-          runtimeInputs = [ pkgs.bun ];
-          text = ''
-            exec bunx @tokscale/cli "$@"
-          '';
-        };
-
         # Android device automation for agents (uiautomator2 skill drives it).
         # uvx resolves the wheel on first use into ~/.cache/uv; --python keeps
         # it on nixpkgs' interpreter instead of downloading one. coreutils
@@ -316,10 +307,22 @@ in
                   url = "https://mcp.tweetapi.com/mcp";
                 };
 
-                # Sign in through /mcps and select the API.SH team.
+                # Marketplace data
                 apish = {
                   type = "remote";
                   url = "https://mcp.api.sh/mcp";
+                };
+
+                agentapigate = {
+                  type = "remote";
+                  url = "https://mcp.agentapigate.ai/mcp/commerce";
+                  oauth = false;
+                  headers.Authorization = "Bearer {env:AGENTAPIGATE_API_KEY}";
+                };
+
+                openrouter = {
+                  type = "remote";
+                  url = "https://mcp.openrouter.ai/mcp";
                 };
 
                 # NetBird Cloud management. Choose read-only or write access in /mcps at sign-in.
@@ -454,7 +457,7 @@ in
             # Attach: opencode --server http://localhost:4096
             web = {
               enable = true;
-              # Context7 and Keenable credentials for the service env.
+              # MCP credentials for the service.
               environmentFile = config.sops.secrets.llm_agent_env.path;
               extraArgs = [
                 "--hostname"
@@ -505,9 +508,6 @@ in
 
             # Document conversion CLI, same bunx package as the anymd MCP above.
             anymd
-
-            # Token usage and cost tracker dashboard.
-            tokscale
 
             # Android device automation CLI behind the uiautomator2 skill.
             u2cli
