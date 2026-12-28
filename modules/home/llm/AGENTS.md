@@ -51,7 +51,6 @@ Default to plain English. Skip preambles, narration, em dashes and hard wraps. U
 MCPs:
 
 - Web search and page retrival: `keenable`.
-- Shopping: use `apish` for 1688 and general marketplaces, `agentapigate` for Taobao/Tmall.
 - Code/library docs: `keenable` and `context7`.
 - LLM: `openrouter` for models information.
 
