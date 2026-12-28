@@ -79,15 +79,21 @@ let
   # hash set -> hermetic store path. See lib/opencode-plugins (flake input).
   # Update: task update-opencode-plugins
   opencodePluginPins = {
+    # Native context compression: https://github.com/ranxianglei/billion-context
+    billion-context = {
+      version = "0.1.219";
+      hash = null;
+    };
+
     # Safety gate: blocks destructive commands and secret access
     cc-safety-net = {
-      version = "2.10.1";
-      hash = "sha256-Dygh/kAH1c4iDeXBhCwdQp5z/LNBZFXPsfkyRkZ8/PI=";
+      version = "2.12.5";
+      hash = "sha256-g+3zUC8zOiFqbBo8jkbDh+n4fk/Nbm8wUjtGnoXN+qs=";
     };
 
     # 7-agent orchestration suite (orchestrator, council, etc.)
     oh-my-opencode-slim = {
-      version = "3.0.9";
+      version = "3.0.11";
       hash = null;
     };
 
@@ -113,6 +119,14 @@ in
         opencodeSkillsTree = "${config.xdg.configHome}/opencode/skills/**";
         defaultModel = "openai/gpt-6.3-astra";
         defaultVariant = "high";
+
+        opencodeEnv = {
+          OPENCODE_SERVER_PASSWORD = config.my.llm.opencodeServerPassword;
+          BILLION_CONTEXT_NODE = "${pkgs.nodejs}/bin/node";
+          # Only the plugin pin updater should change the cached version.
+          ACP_AUTO_UPDATE = "0";
+          BILI_ADVISORY_CHECK = "0"; # Advisories can force an in-place update.
+        };
 
         imageUpscale = pkgs.writeShellApplication {
           name = "image-upscale";
@@ -223,7 +237,7 @@ in
               websearch = false; # Using our own via MCP
 
               compaction = {
-                auto = true;
+                auto = false; # Avoid double compression with billion-context.
                 keep.tokens = 24000; # Summary + this many tokens from before
                 buffer = "5%"; # This is: 100% - buffer = compact treshold
               };
@@ -473,11 +487,11 @@ in
             After = [ "sops-nix.service" ];
           };
 
-          # v2 serve always requires Basic auth; TUI/CLI get the password via
-          # sessionVariables, the service needs it explicitly.
-          systemd.user.services.opencode-web.Service.Environment = [
-            "OPENCODE_SERVER_PASSWORD=${config.my.llm.opencodeServerPassword}"
-          ];
+          # The service does not inherit the CLI's login environment.
+          systemd.user.services.opencode-web.Service.Environment = lib.mapAttrsToList (
+            name: value: "${name}=${value}"
+          ) opencodeEnv;
+          home.sessionVariables = opencodeEnv;
 
           # Even config get starts CLI coordination. Probe the v0.12.1 schema
           # directly, leaving initialization and all repairs to the CLI.
@@ -499,9 +513,6 @@ in
                     || echo "codebase-memory-mcp-settings: could not enable auto_index" >&2
                 fi
               '';
-
-          # Serve/CLI share this loopback password (Basic auth is always required).
-          home.sessionVariables.OPENCODE_SERVER_PASSWORD = config.my.llm.opencodeServerPassword;
 
           home.packages = [
             imageUpscale
@@ -556,7 +567,6 @@ in
                   "preset": "gateway",
                   "autoUpdate": false,
                   // The plugin's built-in MCPs would overwrite the configured MCPs.
-                  "disabled_mcps": ["websearch", "gh_grep", "context7"],
                   "multiplexer": {
                     "type": "none"
                   },

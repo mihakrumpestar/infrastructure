@@ -201,9 +201,23 @@
               --prefix LD_LIBRARY_PATH : ${sherpaLibPath}
           '';
         };
+        # OpenChamber 2.12.1 symlinks web/scripts into app. Bun resolves Vite
+        # and Babel from the scripts' real path, outside app's dependency tree.
+        desktopPackage = source.openchamber-desktop.overrideAttrs (old: {
+          postPatch = (old.postPatch or "") + ''
+            ln -s ../../app/packages/web/node_modules packages/web/node_modules
+          '';
+          # Upstream's bundle:main includes --bundle-web-server. Without it the
+          # server inlines a second desktop token registry and rejects the UI (401).
+          buildPhase =
+            builtins.replaceStrings [ "bun ./scripts/bundle-main.mjs" ] [ "bun run bundle:main" ] old.buildPhase
+            + ''
+              grep -Fq './lib/client-auth/desktop-local-token.js' app/packages/web/build/server/bundle.js
+            '';
+        });
         openchamberDesktop = pkgs.symlinkJoin {
           name = "openchamber-desktop-local-wrapped";
-          paths = [ source.openchamber-desktop ];
+          paths = [ desktopPackage ];
           nativeBuildInputs = [ pkgs.makeWrapper ];
           # Do not start a second OpenCode or prompt for SSH keys during background git checks.
           postBuild = ''
