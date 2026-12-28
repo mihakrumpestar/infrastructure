@@ -74,6 +74,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    solomd = {
+      url = "github:shen390s/my-nix-channel";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Keep its own nixpkgs
     openchamber.url = "github:openchamber/openchamber";
 

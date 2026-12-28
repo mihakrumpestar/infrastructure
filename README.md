@@ -27,7 +27,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-11,251 non-blank lines, comments included, Markdown and Git submodules excluded.
+11,270 non-blank lines, comments included, Markdown and Git submodules excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -36,16 +36,16 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 | Component        |   Lines |
 |:-----------------|--------:|
-| flake.nix        |     141 |
+| flake.nix        |     145 |
 | modules/den.nix  |     126 |
 | modules/hosts    |     472 |
 | modules/system   |   3,072 |
-| modules/home     |   5,608 |
+| modules/home     |   5,623 |
 | modules/users    |     185 |
-| modules (total)  |   9,463 |
+| modules (total)  |   9,478 |
 | packages (total) |     871 |
 | lib (total)      |     776 |
-| **Total**        |  11,251 |
+| **Total**        |  11,270 |
 
 </details>
 <!-- FAST_END -->
@@ -152,6 +152,7 @@ flowchart LR
         input_openchamber["openchamber"]:::input
         input_plasma_manager["plasma-manager"]:::input
         input_security_audit_skill["security-audit-skill"]:::input
+        input_solomd["solomd"]:::input
         input_sops_nix["sops-nix"]:::input
         input_stylix["stylix"]:::input
         input_uiautomator2["uiautomator2"]:::input
@@ -323,6 +324,7 @@ flowchart LR
     input_openchamber --> flake
     input_plasma_manager --> flake
     input_security_audit_skill --> flake
+    input_solomd --> flake
     input_sops_nix --> flake
     input_stylix --> flake
     input_uiautomator2 --> flake

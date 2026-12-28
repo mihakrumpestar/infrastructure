@@ -118,7 +118,7 @@ in
       let
         opencodeSkillsTree = "${config.xdg.configHome}/opencode/skills/**";
         defaultModel = "openai/gpt-6.3-astra";
-        defaultVariant = "high";
+        defaultVariant = "medium";
 
         opencodeEnv = {
           OPENCODE_SERVER_PASSWORD = config.my.llm.opencodeServerPassword;

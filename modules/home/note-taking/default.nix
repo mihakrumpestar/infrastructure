@@ -1,4 +1,4 @@
-{ secrets, ... }:
+{ inputs, secrets, ... }:
 let
   languageToolServer = (import "${secrets}/secrets/data.nix").krumpy-miha.languagetool_server;
 in
@@ -9,8 +9,24 @@ in
     in
     {
       homeManager =
-        { pkgs, ... }:
+        { config, pkgs, ... }:
+        let
+          solomd = inputs.solomd.packages.${pkgs.stdenv.hostPlatform.system}.solomd;
+        in
         {
+          home.packages = [ solomd ];
+
+          programs.opencode.settings.mcp.servers.solomd = {
+            type = "local";
+            protocol = "legacy";
+            command = [
+              "${solomd}/bin/solomd-mcp"
+              "--workspace"
+              "${config.home.homeDirectory}/${targetDir}"
+              "--allow-write"
+            ];
+          };
+
           programs.obsidian = {
             enable = true;
 
@@ -113,6 +129,7 @@ in
         };
 
       nixos = {
+        my.impermanence.userFiles = [ ".solomd-device-id" ];
         my.impermanence.userDirectories = [
           targetDir
         ];
