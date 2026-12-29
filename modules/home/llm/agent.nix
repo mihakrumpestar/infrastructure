@@ -569,6 +569,11 @@ in
               // localSkillConfigs
             )
             // {
+              "billion-context/billion-context.json".text = builtins.toJSON {
+                # Batch more history per compression to invalidate the prompt cache less often.
+                compress.nudgeGrowthTokens = 100000;
+              };
+
               "opencode/oh-my-opencode-slim.jsonc".text = ''
                 {
                   "$schema": "https://unpkg.com/oh-my-opencode-slim@latest/oh-my-opencode-slim.schema.json",
