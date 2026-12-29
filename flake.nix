@@ -141,6 +141,12 @@
       flake = false;
     };
 
+    # Use the broker's own Rust package expression and Cargo.lock.
+    context7-account-broker = {
+      url = "github:mirsella/context7-account-broker";
+      flake = false;
+    };
+
     # Skills
 
     mattpocock-skills = {

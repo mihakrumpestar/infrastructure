@@ -27,7 +27,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-11,270 non-blank lines, comments included, Markdown and Git submodules excluded.
+11,298 non-blank lines, comments included, Markdown and Git submodules excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -36,16 +36,16 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 | Component        |   Lines |
 |:-----------------|--------:|
-| flake.nix        |     145 |
+| flake.nix        |     150 |
 | modules/den.nix  |     126 |
 | modules/hosts    |     472 |
 | modules/system   |   3,072 |
-| modules/home     |   5,623 |
+| modules/home     |   5,646 |
 | modules/users    |     185 |
-| modules (total)  |   9,478 |
+| modules (total)  |   9,501 |
 | packages (total) |     871 |
 | lib (total)      |     776 |
-| **Total**        |  11,270 |
+| **Total**        |  11,298 |
 
 </details>
 <!-- FAST_END -->
@@ -133,6 +133,7 @@ flowchart LR
     subgraph Inputs[Inputs]
         input_archify["archify"]:::input
         input_browser_harness_js["browser-harness-js"]:::input
+        input_context7_account_broker["context7-account-broker"]:::input
         input_den["den"]:::input
         input_disko["disko"]:::input
         input_dns_adguard["dns-adguard"]:::input
@@ -305,6 +306,7 @@ flowchart LR
     host_vm_01 --> type_vm_guest
     input_archify --> flake
     input_browser_harness_js --> flake
+    input_context7_account_broker --> flake
     input_den --> flake
     input_disko --> flake
     input_dns_adguard --> flake

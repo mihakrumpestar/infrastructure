@@ -173,6 +173,8 @@ in
           '';
         };
 
+        context7Broker = pkgs.callPackage "${inputs.context7-account-broker}/nix/package.nix" { };
+
         anymd = pkgs.writeShellApplication {
           name = "anymd";
           runtimeInputs = [ pkgs.bun ];
@@ -289,11 +291,6 @@ in
               # Debug: opencode mcp list
               # Note: keep some disabled if not used as they add multiple 1000s tokens to context
               mcp.servers = {
-                context7 = {
-                  type = "remote";
-                  url = "https://mcp.context7.com/mcp";
-                  headers.Authorization = "Bearer {env:CONTEXT7_API_KEY}";
-                };
                 keenable = {
                   type = "remote";
                   url = "https://api.keenable.ai/mcp";
@@ -346,6 +343,14 @@ in
                 };
 
                 # Local MCPs
+                context7 = {
+                  type = "local";
+                  command = [
+                    (lib.getExe context7Broker)
+                    "mcp"
+                  ];
+                  timeout.execution = 30000;
+                };
                 godoc = {
                   type = "local";
                   command = [
@@ -516,6 +521,9 @@ in
 
           home.packages = [
             imageUpscale
+
+            # Inspect the SOPS-managed pool offline with `context7-account-broker accounts list`.
+            context7Broker
 
             # Document conversion CLI, same bunx package as the anymd MCP above.
             anymd
