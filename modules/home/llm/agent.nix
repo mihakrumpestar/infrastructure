@@ -87,8 +87,8 @@ let
 
     # Safety gate: blocks destructive commands and secret access
     cc-safety-net = {
-      version = "2.12.5";
-      hash = "sha256-g+3zUC8zOiFqbBo8jkbDh+n4fk/Nbm8wUjtGnoXN+qs=";
+      version = "2.12.7";
+      hash = "sha256-UQbPalLBniFREVxy2BxBBZxJzlhcuF8U9UjGt0bIH+8=";
     };
 
     # 7-agent orchestration suite (orchestrator, council, etc.)
@@ -174,6 +174,24 @@ in
         };
 
         context7Broker = pkgs.callPackage "${inputs.context7-account-broker}/nix/package.nix" { };
+
+        # Use the same CLI for pairing and MCP without running the config-writing installer.
+        browse = pkgs.stdenvNoCC.mkDerivation rec {
+          pname = "opencode-browse";
+          version = "0.5.4";
+          src = pkgs.fetchurl {
+            url = "https://registry.npmjs.org/@opencode/browse-linux-x64/-/browse-linux-x64-${version}.tgz";
+            hash = "sha512-J1FRT6aD55DBKUJqSYs1O6+M14esgQ0Q52EkGMfl2f4189VO8vWtXThls3URQSsakYllVPOsqhIlucd/Fd3tlQ==";
+          };
+          nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+          installPhase = ''
+            install -Dm755 bin/browse "$out/bin/browse"
+          '';
+          meta = {
+            mainProgram = "browse";
+            platforms = [ "x86_64-linux" ];
+          };
+        };
 
         anymd = pkgs.writeShellApplication {
           name = "anymd";
@@ -343,6 +361,13 @@ in
                 };
 
                 # Local MCPs
+                browse = {
+                  type = "local";
+                  command = [
+                    (lib.getExe browse)
+                    "mcp"
+                  ];
+                };
                 context7 = {
                   type = "local";
                   command = [
@@ -521,6 +546,9 @@ in
 
           home.packages = [
             imageUpscale
+
+            # Pair the Chromium extension once with `browse pair`.
+            browse
 
             # Inspect the SOPS-managed pool offline with `context7-account-broker accounts list`.
             context7Broker

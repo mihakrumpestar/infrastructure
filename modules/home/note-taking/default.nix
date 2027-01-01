@@ -11,7 +11,12 @@ in
       homeManager =
         { config, pkgs, ... }:
         let
-          solomd = inputs.solomd.packages.${pkgs.stdenv.hostPlatform.system}.solomd;
+          solomd = inputs.solomd.packages.${pkgs.stdenv.hostPlatform.system}.solomd.overrideAttrs {
+            # SoloMD defaults to disabling WebKit's accelerated compositor on Linux.
+            postInstall = ''
+              wrapProgram "$out/bin/solomd" --set-default WEBKIT_DISABLE_DMABUF_RENDERER 0
+            '';
+          };
         in
         {
           home.packages = [ solomd ];

@@ -79,6 +79,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    helium-browser = {
+      url = "github:0xc000022070/helium-browser-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+
     # Keep its own nixpkgs
     openchamber.url = "github:openchamber/openchamber";
 
@@ -182,6 +188,7 @@
     in
     {
       inherit (den.flake) nixosConfigurations checks;
+      homeModules.rclone-manager = import ./modules/home/storage/_manager.nix;
       packages.x86_64-linux.nomad = inputs.nomad.packages.x86_64-linux.default;
     };
 }

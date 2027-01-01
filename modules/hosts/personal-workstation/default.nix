@@ -38,6 +38,23 @@
 
         home-manager.users."krumpy-miha" = {
           my.home.fullAutostart.enable = true;
+
+          # The system prune job cannot see this user's rootless image store.
+          systemd.user.services.podman-image-prune = {
+            Unit.Description = "Remove unused rootless Podman images created over 30 days ago";
+            Service = {
+              Type = "oneshot";
+              ExecStart = "${pkgs.podman}/bin/podman --remote=false image prune --all --force --filter until=720h";
+            };
+          };
+          systemd.user.timers.podman-image-prune = {
+            Unit.Description = "Weekly rootless Podman image cleanup";
+            Timer = {
+              OnCalendar = "weekly";
+              Persistent = true;
+            };
+            Install.WantedBy = [ "timers.target" ];
+          };
         };
 
         # git clone https://github.com/FAForever/faf-linux

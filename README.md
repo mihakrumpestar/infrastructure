@@ -27,7 +27,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-11,298 non-blank lines, comments included, Markdown and Git submodules excluded.
+10,670 non-blank lines, comments included, Markdown and Git submodules excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -36,16 +36,16 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 | Component        |   Lines |
 |:-----------------|--------:|
-| flake.nix        |     150 |
+| flake.nix        |     156 |
 | modules/den.nix  |     126 |
-| modules/hosts    |     472 |
+| modules/hosts    |     488 |
 | modules/system   |   3,072 |
-| modules/home     |   5,646 |
+| modules/home     |   4,929 |
 | modules/users    |     185 |
-| modules (total)  |   9,501 |
-| packages (total) |     871 |
+| modules (total)  |   8,800 |
+| packages (total) |     938 |
 | lib (total)      |     776 |
-| **Total**        |  11,298 |
+| **Total**        |  10,670 |
 
 </details>
 <!-- FAST_END -->
@@ -138,6 +138,7 @@ flowchart LR
         input_disko["disko"]:::input
         input_dns_adguard["dns-adguard"]:::input
         input_dns_hagezi["dns-hagezi"]:::input
+        input_helium_browser["helium-browser"]:::input
         input_home_manager["home-manager"]:::input
         input_impermanence["impermanence"]:::input
         input_import_tree["import-tree"]:::input
@@ -224,10 +225,10 @@ flowchart LR
         home_password_manager["password-manager"]:::aspect
         home_scripts["scripts"]:::aspect
         home_ssh["ssh"]:::aspect
-        home_storage_bisync["storage/bisync"]:::aspect
+        home_storage_manager["storage/manager"]:::aspect
         home_storage["storage"]:::aspect
-        home_storage_mount["storage/mount"]:::aspect
         home_task_app["task-app"]:::aspect
+        home_web_browser_helium["web-browser/helium"]:::aspect
         home_web_browser_policies["web-browser/policies"]:::aspect
         home_web_browser["web-browser"]:::aspect
     end
@@ -275,8 +276,7 @@ flowchart LR
     home_llm --> home_llm_agent
     home_llm --> home_llm_t3code
     home_llm --> home_llm_ui
-    home_storage --> home_storage_bisync
-    home_storage --> home_storage_mount
+    home_storage --> home_storage_manager
     home_web_browser --> home_web_browser_policies
     host_kiosk_01 --> host_kiosk_01_hardware
     host_kiosk_01 --> opt_kiosk
@@ -311,6 +311,7 @@ flowchart LR
     input_disko --> flake
     input_dns_adguard --> flake
     input_dns_hagezi --> flake
+    input_helium_browser --> flake
     input_home_manager --> flake
     input_impermanence --> flake
     input_import_tree --> flake
@@ -441,6 +442,10 @@ Configs:
 - https://github.com/leoank/neusis: Nvidia Datacenter GPU
 - https://github.com/pranjalv123/nix-config: VMs
 - https://github.com/abehidek/nix-config: VMs
+
+High quality NixOS memes:
+
+- https://github.com/gytis-ivaskevicius/high-quality-nix-content/tree/master/memes
 
 ## Theme
 

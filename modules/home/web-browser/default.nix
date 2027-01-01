@@ -1,5 +1,11 @@
-{ ... }:
+{ inputs, ... }:
+let
+  helium = import ./_helium.nix { helium = inputs.helium-browser; };
+in
 {
+  # Opt in separately: this policy directory is shared with ungoogled Chromium.
+  home.helium-policies.nixos = helium.nixos;
+
   home.web-browser = {
     homeManager =
       {
@@ -16,8 +22,11 @@
         resetId = resetManifest.browser_specific_settings.gecko.id;
       in
       {
+        imports = [ helium.homeManager ];
+
         home.packages = with pkgs; [
           brave
+          tor-browser
           ungoogled-chromium
           # ladybird # Build unstable-2025-06-27 fails
         ];
@@ -49,6 +58,7 @@
                 "browser.startup.page" = 3; # 0=blank, 1=home, 2=last visited page, 3=resume previous session
                 # Discover bundled add-on changes even when the browser build ID is unchanged.
                 "extensions.startupScanScopes" = 4; # SCOPE_APPLICATION
+                "spellchecker.dictionary" = "en-US,sl";
 
               };
               #extraConfig = builtins.readFile "${pkgs.arkenfox-userjs}/user.js"; # TODO: this currently overrides our settings above as it applies it later
@@ -134,7 +144,8 @@
                   "traduzir-paginas-web" = "{036a55b4-5e72-4d05-a06c-cba2dfcc134a}";
                   "nicothin-space" = "{22b0eca1-8c02-4c0d-a5d7-6604ddd9836e}";
                   "aw-watcher-web" = "{ef87d84c-2127-493f-b952-5b4e744245bc}";
-                  "languagetool" = "languagetool-webextension@languagetool.org";
+                  "private-grammar-checker-harper" = "harper@writewithharper.com";
+                  "slovar-za-slovenski-jezik" = "sl@dictionaries.addons.mozilla.org";
                   "keepassxc-browser" = "keepassxc-browser@keepassxc.org";
                   "scroll_anywhere" = "juraj.masiar@gmail.com_ScrollAnywhere";
                   "sidebery" = "{3c078156-979c-498b-8990-85f7987dd929}";
@@ -168,18 +179,6 @@
                   "{ef87d84c-2127-493f-b952-5b4e744245bc}" = {
                     "consentOfflineDataCollection" = true;
                   };
-                  /*
-                    "languagetool-webextension@languagetool.org".properties = { # TODO: does not work
-                      apiServerUrl = "https://test.com/v2";
-                      hasPickyModeEnabledGlobally = true;
-                      hasRephrasingEnabled = true;
-                      hasSeenOnboarding = true;
-                      hasSeenPrivacyConfirmationDialog = true;
-                      hasSynonymsEnabled = true;
-                      isNewUser = false;
-                      preferredLanguages = [ "en" "sl" ];
-                    };
-                  */
                 };
               };
           };
