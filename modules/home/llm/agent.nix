@@ -79,12 +79,6 @@ let
   # hash set -> hermetic store path. See lib/opencode-plugins (flake input).
   # Update: task update-opencode-plugins
   opencodePluginPins = {
-    # Native context compression: https://github.com/ranxianglei/billion-context
-    billion-context = {
-      version = "0.1.219";
-      hash = null;
-    };
-
     # Safety gate: blocks destructive commands and secret access
     cc-safety-net = {
       version = "2.12.7";
@@ -257,14 +251,18 @@ in
               websearch = false; # Using our own via MCP
 
               compaction = {
-                auto = false; # Avoid double compression with billion-context.
+                auto = true;
+                background = true;
                 keep.tokens = 24000; # Summary + this many tokens from before
-                buffer = "5%"; # This is: 100% - buffer = compact treshold
+                buffer = "15%"; # This is: 100% - buffer = compact treshold
               };
               # Keep low number due to how OpenAI reports 272K input tokes for short context pricing,
               # while the model actually supports upto 1M, so it compacts less often.
               # Note that MiniMax or DS usually need to compact at about 400K-500K context as they have a higher
               # chance to break over longer context.
+
+              # Search original session history across compaction boundaries.
+              experimental.sqlite_fts = true;
 
               # Provider configuration
               # Docs: https://opencode.ai/config.json
@@ -597,11 +595,6 @@ in
               // localSkillConfigs
             )
             // {
-              "billion-context/billion-context.json".text = builtins.toJSON {
-                # Batch more history per compression to invalidate the prompt cache less often.
-                compress.nudgeGrowthTokens = 100000;
-              };
-
               "opencode/oh-my-opencode-slim.jsonc".text = ''
                 {
                   "$schema": "https://unpkg.com/oh-my-opencode-slim@latest/oh-my-opencode-slim.schema.json",

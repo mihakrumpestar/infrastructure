@@ -81,7 +81,9 @@ in
           tor-browser
           ungoogled-chromium
         ];
+
         home.sessionVariables.BROWSER = "helium";
+
         xdg.mimeApps.defaultApplications = lib.genAttrs [
           "default-web-browser"
           "text/html"
