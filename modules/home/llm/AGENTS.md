@@ -36,12 +36,13 @@ Clean up your `/tmp/opencode` scratch files. Run approved long jobs in the backg
 
 MCPs:
 
-- Web search and page retrieval: `keenable`.
-- LLM: `openrouter` for models information.
+- Load `search` for research and source selection, `shopping` for product listings and marketplace APIs.
+- Local documents and spreadsheets: `anymd`. Notes vault: `solomd`.
+- NetBird Cloud: `netbird`. Use access for inspection.
 
 Tools:
 
 - Super Productivity: `spt`.
 - Android automation: `uiautomator2`.
-- Chrome automation: `cdp`.
+- Browser automation: `browse:browse` for the user's browser, `cdp` for DevTools scripting.
 - Images: `gpt_imagegen`. Wallpapers: closest aspect ratio (`1672x941` for 16:9). Upscale locally: `image-upscale INPUT OUTPUT.png [WIDTHxHEIGHT]` (default `3840x2160`, center crop).

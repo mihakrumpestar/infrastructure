@@ -46,7 +46,8 @@ let
               createEmptySrcDirs = true;
               backupDir1 = "${path1}-backup/manager";
               backupDir2 = "${config.xdg.dataHome}/rclone-bisync-backup/${name}/manager";
-            };
+            }
+            // lib.optionalAttrs (job.maxDelete != null) { inherit (job) maxDelete; };
           };
         };
       inherit (opts) mount;
@@ -218,6 +219,11 @@ in
                     description = "Directory relative to the remote root.";
                   };
                   watch = lib.mkEnableOption "watch the local folder for changes";
+                  maxDelete = lib.mkOption {
+                    type = lib.types.nullOr (lib.types.ints.between 0 100);
+                    default = null;
+                    description = "Maximum percentage of entries bisync may delete, or null for rclone's default.";
+                  };
                   schedule = lib.mkOption {
                     type = lib.types.nullOr lib.types.str;
                     default = null;

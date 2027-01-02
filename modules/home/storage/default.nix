@@ -31,6 +31,7 @@
             bisync.Documents = {
               remotePath = "private/Documents";
               localPath = "Documents";
+              maxDelete = 99;
               schedule = "*/15 * * * *";
               watch = true;
             };

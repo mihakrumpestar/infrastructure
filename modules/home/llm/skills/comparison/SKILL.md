@@ -16,6 +16,7 @@ Use `search` to verify claims and `shopping` for product listings. Check the har
 - **Fit:** Verify the exact version, edition and deployment mode. “Installs updates unattended” tells us more than “Updates”. Distinguish built-in support from paid tiers, add-ons, custom code and recurring manual work.
 - **Cost:** Price the user's workload in one currency and period. Count every billable step, apply quotas at the right level (per user or pooled) and check peak limits separately from monthly volume. Show the math, total and cost per useful result.
 - **Performance:** Compare the same operation on similar hardware, data and settings. Look for real workloads like ours. Distinguish local measurements from published benchmarks, field reports and estimates. Quantify the change from today's setup, including CPU, RAM or storage where relevant.
+- **Rank:** rank based on compatibility, hard requirements and maturity (Github stars), etc.
 
 ## Give the decision
 
