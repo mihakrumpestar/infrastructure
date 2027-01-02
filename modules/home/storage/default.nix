@@ -34,12 +34,6 @@
               schedule = "*/15 * * * *";
               watch = true;
             };
-            bisync.Sidebery = {
-              remotePath = "private/Downloads/Sidebery";
-              localPath = "Downloads/Sidebery";
-              schedule = "3-59/15 * * * *";
-              watch = true;
-            };
           };
         };
 

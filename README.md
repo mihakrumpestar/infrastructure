@@ -27,7 +27,7 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 
 ### Lines of code
 
-10,670 non-blank lines, comments included, Markdown and Git submodules excluded.
+11,024 non-blank lines, comments included, Markdown and Git submodules excluded.
 
 ![LOC by area chart: non-blank lines of configuration per area](assets/stats/loc-by-area.svg)
 
@@ -40,12 +40,12 @@ _Fast tier: refreshed automatically on every commit (pre-commit hook, task gener
 | modules/den.nix  |     126 |
 | modules/hosts    |     488 |
 | modules/system   |   3,072 |
-| modules/home     |   4,929 |
+| modules/home     |   5,283 |
 | modules/users    |     185 |
-| modules (total)  |   8,800 |
+| modules (total)  |   9,154 |
 | packages (total) |     938 |
 | lib (total)      |     776 |
-| **Total**        |  10,670 |
+| **Total**        |  11,024 |
 
 </details>
 <!-- FAST_END -->
@@ -228,8 +228,8 @@ flowchart LR
         home_storage_manager["storage/manager"]:::aspect
         home_storage["storage"]:::aspect
         home_task_app["task-app"]:::aspect
-        home_web_browser_helium["web-browser/helium"]:::aspect
-        home_web_browser_policies["web-browser/policies"]:::aspect
+        home_web_browser_local_extensions["web-browser/local-extensions"]:::aspect
+        home_web_browser_translator["web-browser/translator"]:::aspect
         home_web_browser["web-browser"]:::aspect
     end
 
@@ -277,7 +277,7 @@ flowchart LR
     home_llm --> home_llm_t3code
     home_llm --> home_llm_ui
     home_storage --> home_storage_manager
-    home_web_browser --> home_web_browser_policies
+    home_web_browser --> home_web_browser_local_extensions
     host_kiosk_01 --> host_kiosk_01_hardware
     host_kiosk_01 --> opt_kiosk
     host_kiosk_01 --> type_client

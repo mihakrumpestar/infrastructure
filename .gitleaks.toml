@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+# Chromium uses these public RSA keys to derive stable extension IDs.
+[[allowlists]]
+description = "Local Chromium extensions: DER-encoded RSA-2048 public keys"
+condition = "AND"
+paths = ['''^modules/home/web-browser/(drag-scroll|offline-translate|tab-backups)/manifest\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"key":\s*"MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA[A-Za-z0-9+/]{342}IDAQAB",?\s*$''']

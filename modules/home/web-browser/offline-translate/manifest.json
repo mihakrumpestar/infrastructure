@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Offline English",
+  "description": "Translate pages locally into English, leaving Slovenian and English pages alone.",
+  "version": "1.0.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtXhXV4aZ0/uWoSA8qm8IEEeBVO0sXG4AXcfumZUXiCj1NYpdaBR+ji86K7o87KPUbSQ8dAnWuJW3qXAt+ppfYS3VhlAR1rtlAE639J3UbVtOJJGvUsrJlPj3Pg+sdmJAZt4m1tjBmZw6NLmaZa+wm91iqkQSSGBXJpKZIdGYVSzwcpPd+pOKlKcTAteX1cLHgt7wDyGhV29/oj6uW7LFF7Wnb5qTvomZa5XyntJ3Uem4TNcwGaPsxCwq+sKBrX2GVELm1GzGxz2ii/9yt1Rfvk41MywEoR8jtXw/bMahIAT7eqmcO7StfDa9jBYujUwwBJMXYO1TzjpODAxXU8uMOwIDAQAB",
+  "permissions": ["nativeMessaging"],
+  "icons": {
+    "16": "icons/16.png",
+    "24": "icons/24.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": { "default_title": "Offline English" },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://*/*", "http://*/*"],
+      "js": ["content.js"]
+    }
+  ]
+}

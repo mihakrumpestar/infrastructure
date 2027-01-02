@@ -21,7 +21,7 @@
           readOnly = true;
           entries = [
             "${applications}/org.kde.yakuake.desktop"
-            "${applications}/librewolf.desktop"
+            "${applications}/helium.desktop"
             "${applications}/org.keepassxc.KeePassXC.desktop"
           ]
           ++ lib.optionals config.my.home.fullAutostart.enable [

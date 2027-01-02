@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "Drag Scroll",
+  "version": "1.0.0",
+  "description": "Drag to scroll pages and nested panels with momentum.",
+  "permissions": ["storage"],
+  "icons": {
+    "16": "icons/16.png",
+    "24": "icons/24.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "Drag Scroll: open a web page to toggle scrolling",
+    "default_icon": {
+      "16": "icons/16.png",
+      "24": "icons/24.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "background": { "service_worker": "background.js" },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0MBgD+r0zOfhEVv3vTwyJgctvDUw9+SedBk2pCnQSRgJvnhotlN7ZBlZHiDO5T2+FYzZJ87+GVkImSeKt5ghC6w+8L6YRsY98X/bMUuj6ebr3W99ywszMJPp3flxOgh6IVsuhkDhCX8DLh6kbQgprDsill2nxb8S+MuFA7ubTqAgYKx9v5VbpkuAhtf6PwuuzVwGiPvoT2S58h31oPrCfi6Ph2TYv4TmZls1/LujQ4wLG4YZ6j+GasmZPzqc6WE8Ir6vJl305DfiToDrYWKjIEU9dpIVekQAYJYZFLY/jKSC1U+6AnWnRC4VQae0+umUa+AVm9eNTQgPG3vdu5E1/QIDAQAB",
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "all_frames": true,
+      "match_about_blank": true,
+      "run_at": "document_start",
+      "js": ["settings.js", "content.js"]
+    }
+  ]
+}

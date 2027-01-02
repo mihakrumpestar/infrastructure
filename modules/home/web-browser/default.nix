@@ -1,230 +1,192 @@
 { inputs, ... }:
 let
-  helium = import ./_helium.nix { helium = inputs.helium-browser; };
+  helium = inputs.helium-browser;
+  braveSearch = {
+    short_name = "Brave Search";
+    keyword = "@b";
+    url = "https://search.brave.com/search?q={searchTerms}";
+  };
+
+  # Helium bundles uBO. Only the remaining store IDs need an update URL.
+  ublock = "blockjmkbacgjkknlgpkjjiijinjdanf";
+  keepassxc = "oboonakemofpalcgghocfoadofidjkkk";
+  activitywatch = "nglaklhklhcoonedhgnpgddginnjdadi";
+  storeExtensions = [
+    "eimadpbcbfnmbkopoojfekhnkhdbieeh" # Dark Reader
+    "lodbfhdipoipcjmlebjbgmmgekckhpfb" # Harper
+    "iadbdpnoknmbdeolbapdackdcogdmjpe" # Addy.io
+    "iplffkdpngmdjhlpjmppncnlhomiipha" # Unpaywall
+    keepassxc
+    "mfnicocicmmlkpjnaffgihfjhdgjkdjg" # OpenCode Browse
+    "hipekcciheckooncpjeljhnekcoolahp" # Tabliss
+    activitywatch
+    "ponfpcnoihfmfllpaingbgckeeldkhle" # Enhancer for YouTube
+    "hlepfoohegkhhmjieoechaddaejaokhf" # Refined GitHub
+    "bffjckjhidlcnenenacdahhpbacpgapo" # Country Flags & IP Whois
+    "pccckmaobkjjboncdfnnofkonhgpceea" # Hover Zoom+
+    "kdlcjggeebgpafggbljkibkjcdfkejnc" # Easy QR
+  ];
 in
 {
-  # Opt in separately: this policy directory is shared with ungoogled Chromium.
-  home.helium-policies.nixos = helium.nixos;
-
   home.web-browser = {
-    homeManager =
+    # Helium and Chromium share /etc/chromium/policies/managed.
+    nixos =
+      { lib, ... }:
       {
-        config,
-        lib,
-        pkgs,
-        ...
-      }:
-      let
-        inherit (import ./_policies.nix { inherit lib; }) mkBrowserPolicies commonBrowserSettings;
+        imports = [ helium.nixosModules.default ];
+        programs.helium-browser = {
+          enable = true;
+          package = null; # Installed by Home Manager.
+          policies = {
+            "3rdparty".extensions = {
+              ${ublock}.adminSettings = builtins.toJSON (lib.importJSON ./ublock-origin.json);
+              ${keepassxc}.settings = lib.importJSON ./keepassxc-browser.json;
+            };
+            SiteSearchSettings = [
+              {
+                name = "DuckDuckGo";
+                shortcut = "d";
+                featured = true;
+                url = "https://duckduckgo.com/?q={searchTerms}";
+              }
+              {
+                name = "Nix Search";
+                shortcut = "nix";
+                featured = true;
+                url = "https://nixsearch.thekoppe.com/?q={searchTerms}";
+              }
+            ];
+          };
+        };
+      };
 
-        resetSource = ./microsoft-cookie-reset;
-        resetManifest = lib.importJSON (resetSource + "/manifest.json");
-        resetId = resetManifest.browser_specific_settings.gecko.id;
+    homeManager =
+      { pkgs, lib, ... }:
+      let
+        local = import ./_local-extensions.nix { inherit pkgs lib; };
+        dictionary =
+          name: hash:
+          pkgs.fetchurl {
+            inherit name hash;
+            url = "https://services.helium.imput.net/dict/${name}";
+            curlOptsList = [ "--compressed" ];
+            passthru.dictFileName = name;
+          };
       in
       {
-        imports = [ helium.homeManager ];
+        imports = [ helium.homeModules.default ];
 
         home.packages = with pkgs; [
           brave
           tor-browser
           ungoogled-chromium
-          # ladybird # Build unstable-2025-06-27 fails
         ];
+        home.sessionVariables.BROWSER = "helium";
+        xdg.mimeApps.defaultApplications = lib.genAttrs [
+          "default-web-browser"
+          "text/html"
+          "application/xhtml+xml"
+          "x-scheme-handler/http"
+          "x-scheme-handler/https"
+          "x-scheme-handler/about"
+          "x-scheme-handler/unknown"
+        ] (_: [ "helium.desktop" ]);
 
-        # Docs:
-        # https://github.com/NiXium-org/NiXium/blob/central/src/nixos/users/kira/home/modules/web-browsers/firefox/firefox.nix
-
-        # TODO: https://discourse.nixos.org/t/automatic-firejail-of-home-managers-librewolf-does-not-work/22291
-
-        stylix.targets.librewolf.profileNames = [ "default" ];
-
-        programs.librewolf = {
+        programs.helium-browser = {
           enable = true;
-          # Nixpkgs LibreWolf supports distro add-ons in the read-only application
-          # directory. Profile installs still require Mozilla signatures.
-          package = pkgs.librewolf.overrideAttrs (old: {
-            buildCommand = old.buildCommand + ''
-              mkdir -p "$out/lib/librewolf/browser/extensions"
-              cd ${resetSource}
-              ${pkgs.zip}/bin/zip -Xq "$out/lib/librewolf/browser/extensions/${resetId}.xpi" *
-            '';
-          });
-          profiles = {
-            default = {
-              id = 0;
-              isDefault = true;
-              settings = commonBrowserSettings // {
-
-                "browser.startup.page" = 3; # 0=blank, 1=home, 2=last visited page, 3=resume previous session
-                # Discover bundled add-on changes even when the browser build ID is unchanged.
-                "extensions.startupScanScopes" = 4; # SCOPE_APPLICATION
-                "spellchecker.dictionary" = "en-US,sl";
-
-              };
-              #extraConfig = builtins.readFile "${pkgs.arkenfox-userjs}/user.js"; # TODO: this currently overrides our settings above as it applies it later
-              userChrome = builtins.readFile ./userChrome.css;
-              #extensions = with config.nur.repos.rycee.firefox-addons; [ ];
-              search = {
-                force = true;
-                engines = {
-                  brave = {
-                    urls = [
-                      {
-                        template = "https://search.brave.com/search";
-                        params = [
-                          {
-                            name = "q";
-                            value = "{searchTerms}";
-                          }
-                        ];
-                      }
-                    ];
-                    definedAliases = [ "@b" ];
-                    icon = "https://icons.duckduckgo.com/ip3/search.brave.com.ico";
-                  };
-                  ddg = {
-                    urls = [
-                      {
-                        template = "https://duckduckgo.com/";
-                        params = [
-                          {
-                            name = "q";
-                            value = "{searchTerms}";
-                          }
-                        ];
-                      }
-                    ];
-                    definedAliases = [ "@d" ];
-                    icon = "https://icons.duckduckgo.com/ip3/duckduckgo.com.ico";
-                  };
-                  ecosia = {
-                    urls = [
-                      {
-                        template = "https://www.ecosia.org/search";
-                        params = [
-                          {
-                            name = "q";
-                            value = "{searchTerms}";
-                          }
-                        ];
-                      }
-                    ];
-                    definedAliases = [ "@e" ];
-                    icon = "https://cdn-static.ecosia.org/static/icons/favicon.ico";
-                  };
-                };
-                order = [
-                  "brave"
-                  "ddg"
-                  "ecosia"
-                ];
-                default = "brave";
-                privateDefault = "ddg";
-              };
-            };
-          };
-
-          nativeMessagingHosts = with pkgs; [
-            keepassxc
+          crashReporting = "disabled";
+          commandLineArgs = [
+            "--no-default-browser-check"
+            "--load-extension=${lib.concatMapStringsSep "," (ext: toString ext.package) local.extensions}"
           ];
+          nativeMessagingHosts = [
+            pkgs.keepassxc
+          ]
+          ++ local.nativeHosts;
+          dictionaries = [
+            (dictionary "en-US-10-2.bdic" "sha256-sNgOa2xUkYeTZeF27L2YB0YCpmNCm8/PsKWoN1wFHxM=")
+            (dictionary "sl-SI-3-0.bdic" "sha256-kkJ6ErZ5awQ7+5nTmxLtCbAhCrWrfcrTHlshWKfaF9g=")
+          ];
+          extensions = map (id: {
+            inherit id;
+            # Never fall back to direct Google updates when the proxy is disabled.
+            updateUrl = "https://update-url-to-be-replaced.qjz9zk";
+          }) storeExtensions;
 
-          # Docs: https://mozilla.github.io/policy-templates/#extensionsettings
-          # Inspiration: https://github.com/NiXium-org/NiXium/blob/central/src/nixos/users/kira/home/modules/web-browsers/firefox/firefox.nix
-          policies = mkBrowserPolicies {
-            extraPolicies =
-              let
-                extensions = {
-                  # Get ID using about:debugging#/runtime/this-firefox
-                  # "name" = "ID";
-                  "ublock-origin" = "uBlock0@raymondhill.net";
-                  "flagfox" = "{1018e4d6-728f-4b20-ad56-37578a4de76b}";
-                  "darkreader" = "addon@darkreader.org";
-                  "imagus" = "{00000f2a-7cde-4f20-83ed-434fcb420d71}";
-                  "tabliss" = "extension@tabliss.io";
-                  "traduzir-paginas-web" = "{036a55b4-5e72-4d05-a06c-cba2dfcc134a}";
-                  "nicothin-space" = "{22b0eca1-8c02-4c0d-a5d7-6604ddd9836e}";
-                  "aw-watcher-web" = "{ef87d84c-2127-493f-b952-5b4e744245bc}";
-                  "private-grammar-checker-harper" = "harper@writewithharper.com";
-                  "slovar-za-slovenski-jezik" = "sl@dictionaries.addons.mozilla.org";
-                  "keepassxc-browser" = "keepassxc-browser@keepassxc.org";
-                  "scroll_anywhere" = "juraj.masiar@gmail.com_ScrollAnywhere";
-                  "sidebery" = "{3c078156-979c-498b-8990-85f7987dd929}";
-                  "cookie-autodelete" = "CookieAutoDelete@kennydo.com";
-                  #"javascript-restrictor" = "jsr@javascriptrestrictor"; # JShelter
-                  "refined-github-" = "{a4c4eda4-fb84-4a84-b4a1-f7c1cbf2a1ad}";
-                  #"noscript" = "{73a6fe31-595d-460b-a920-fcc0f8843232}";
-                  "karakeep" = "addon@karakeep.app";
-                  "unpaywall" = "{f209234a-76f0-4735-9920-eb62507a54cd}";
-                  "enhancer-for-youtube" = "enhancerforyoutube@maximerf.addons.mozilla.org";
-                  "qr-code-2" = "{9c0bf749-dacb-426c-8f70-882832dc6853}";
-                  "addy_io" = "browser-extension@anonaddy";
-                };
-                mappedExtensions = lib.mapAttrs' (
-                  name: id:
-                  lib.nameValuePair id {
-                    install_url = "https://addons.mozilla.org/firefox/downloads/latest/${name}/latest.xpi";
-                    installation_mode = "normal_installed"; # Allow disabling, auto-install
-                    default_area = "navbar"; # Pinned (only applies on first start)
-                  }
-                ) extensions;
-              in
-              {
-                ExtensionSettings = mappedExtensions;
-
-                "3rdparty".Extensions = {
-                  "uBlock0@raymondhill.net".adminSettings = lib.importJSON ./ublock-origin.json;
-                  "juraj.masiar@gmail.com_ScrollAnywhere" = lib.importJSON ./scroll_anywhere.json;
-                  "keepassxc-browser@keepassxc.org".settings = lib.importJSON ./keepassxc-browser.json;
-                  # aw-watcher-web
-                  "{ef87d84c-2127-493f-b952-5b4e744245bc}" = {
-                    "consentOfflineDataCollection" = true;
-                  };
+          profiles.default = {
+            appearance = {
+              layout = "vertical";
+              verticalTabsRight = false;
+              zenMode = true;
+              zenModeSidebarPinned = true;
+              zenModeTopChromePinned = true;
+              roundedFrame = false;
+            };
+            toolbar.showAvatarButton = false;
+            behavior = {
+              newTabNextToActive = true;
+              mruTabCycling = false;
+            };
+            privacy = {
+              noise = true;
+              globalPrivacyControl = true;
+            };
+            services = {
+              enable = true;
+              extensionProxy = true;
+              spellcheck = false; # Use the local dictionaries.
+              # Helium's asset proxy overwrites uBO's managed adminSettings.
+              ublockAssets = false;
+              browserUpdates = false;
+            };
+            settings = {
+              extensions.pinned_extensions = [ ublock ] ++ storeExtensions ++ map (ext: ext.id) local.extensions;
+              helium = {
+                completed_onboarding = true;
+                containers.enabled = true;
+                services.web_push = false;
+                browser.custom_accelerators = {
+                  "33003".removed = [ "Alt+Home" ]; # Home page
+                  "34017".added = [ "Alt+ArrowUp" ]; # Previous tab
+                  "34016".added = [ "Alt+ArrowDown" ]; # Next tab
+                  "34018".added = [ "Alt+Home" ]; # First tab
+                  "34026".added = [ "Alt+End" ]; # Last tab
                 };
               };
-          };
-        };
-
-        systemd.user.services.cleanup-sidebery-downloads = {
-          Unit = {
-            Description = "Cleanup old Sidebery downloads, keeping 120 most recent";
-          };
-          Service = {
-            Type = "oneshot";
-            ExecStart = toString (
-              pkgs.writeShellScript "cleanup-sidebery-downloads" ''
-                DIR="${config.home.homeDirectory}/Downloads/Sidebery"
-                KEEP=120
-
-                if [ -d "$DIR" ]; then
-                  cd "$DIR" || exit 1
-                  file_count=$(find . -type f | wc -l)
-                  if [ "$file_count" -gt "$KEEP" ]; then
-                    to_delete=$((file_count - KEEP))
-                    find . -type f -printf '%T@ %p\0' | sort -zrn | tail -z -n +$((KEEP + 1)) | cut -z -d' ' -f2- | xargs -0 -r rm -f --
-                    echo "Deleted $to_delete files from Sidebery downloads"
-                  else
-                    echo "Only $file_count files, nothing to delete"
-                  fi
-                else
-                  echo "Directory $DIR does not exist"
-                fi
-              ''
-            );
-          };
-        };
-
-        systemd.user.timers.cleanup-sidebery-downloads = {
-          Unit = {
-            Description = "Run cleanup-sidebery-downloads daily";
-          };
-          Timer = {
-            OnCalendar = "daily";
-            Persistent = true;
-          };
-          Install = {
-            WantedBy = [ "timers.target" ];
+              session.restore_on_startup = 1;
+              browser.show_home_button = false;
+              bookmark_bar.show_on_all_tabs = false;
+              download.prompt_for_download = true;
+              printing.print_preview_disabled = true;
+              enable_do_not_track = true;
+              credentials_enable_service = false;
+              profile.password_manager_leak_detection = false;
+              autofill = {
+                profile_enabled = false;
+                credit_card_enabled = false;
+              };
+              browser.enable_spellchecking = true;
+              spellcheck = {
+                dictionaries = [
+                  "en-US"
+                  "sl"
+                ];
+                use_spelling_service = false;
+              };
+              search.suggest_enabled = false;
+              default_search_provider_data.template_url_data = braveSearch;
+            };
           };
         };
       };
+  };
+
+  # Keep enforced search and ActivityWatch consent opt-in.
+  home.helium-policies.nixos.programs.helium-browser.policies = {
+    DefaultSearchProviderEnabled = true;
+    DefaultSearchProviderName = braveSearch.short_name;
+    DefaultSearchProviderKeyword = braveSearch.keyword;
+    DefaultSearchProviderSearchURL = braveSearch.url;
+    "3rdparty".extensions.${activitywatch}.consentOfflineDataCollection = true;
   };
 }

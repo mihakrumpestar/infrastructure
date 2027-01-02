@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Helium Tab Backups",
+  "version": "1.0.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0PwwiWIWW5GBOEaAXZlEAKBgZVlSMbrG8B+5bRTagXdkqFUIwx5xQJSGb4pLtbvfXdSCyrEprMqCCKH0dlF52KrRXTcQb4bgf8Tozdqz5wUgLe5rD6jsDw8Q6F5Wa0vVhXwr4DpcrUQO+DQEHBidpoOXXRES8DyorrcQ0UXppOYnlsCaWNoe0DfaSUDPEQAX8x1rg23cIKMgr1up1m1b3IN57IpVn6BtGuplvGVJiVW9cjSZnovtIuXGu+fqJzw+YdLKS8HV8bKx4LriJxc8rJe2KovQRvdgBcmKBnU6h8cNgjiGqLUW5V4rbxQPL577aYGTeICyBxokkiokPsfeUQIDAQAB",
+  "incognito": "not_allowed",
+  "permissions": ["alarms", "nativeMessaging", "storage", "tabGroups", "tabs"],
+  "background": { "service_worker": "background.js" },
+  "icons": {
+    "16": "icons/16.png",
+    "24": "icons/24.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Helium Tab Backups",
+    "default_icon": {
+      "16": "icons/16.png",
+      "24": "icons/24.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  }
+}

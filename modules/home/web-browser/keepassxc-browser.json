@@ -1,5 +1,4 @@
 {
-  "autoReconnect": true,
   "afterFillSorting": "sortByMatchingCredentials",
   "afterFillSortingTotp": "sortByRelevantEntry",
   "autoCompleteUsernames": true,

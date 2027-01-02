@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Tab backups</title>
+    <link rel="stylesheet" href="popup.css">
+    <script defer src="popup.js"></script>
+  </head>
+  <body>
+    <h1>Tab backups</h1>
+    <p id="latest">Checking last backup…</p>
+    <button id="backup" class="primary">Back up now</button>
+    <p class="note">Local JSON files include tab titles and URLs. Keep them private.</p>
+    <section>
+      <h2>Restore from a file</h2>
+      <p>Tabs open in new windows. Your current tabs stay open.</p>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+      <button id="choose">Choose JSON backup…</button>
+      <div id="confirmation" hidden>
+        <p>Restore tabs from <strong><bdi id="filename"></bdi></strong>?</p>
+        <p id="counts"></p>
+        <div class="actions">
+          <button id="cancel">Cancel</button>
+          <button id="restore" class="primary">Restore tabs</button>
+        </div>
+      </div>
+    </section>
+    <p id="result" role="status"></p>
+  </body>
+</html>

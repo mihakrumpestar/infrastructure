@@ -1,0 +1,77 @@
+:root {
+  color-scheme: light dark;
+  font: 13px/1.45 system-ui, sans-serif;
+  background: Canvas;
+  color: CanvasText;
+}
+
+body {
+  width: 280px;
+  margin: 18px;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-weight: 600;
+  font-size: 17px;
+}
+
+h2 {
+  font-size: 14px;
+}
+
+p {
+  margin: 4px 0 12px;
+  color: color-mix(in srgb, CanvasText 74%, Canvas);
+}
+
+.note {
+  margin: 8px 0 16px;
+  font-size: 12px;
+}
+
+section {
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, CanvasText 16%, Canvas);
+}
+
+button {
+  width: 100%;
+  min-height: 34px;
+  border: 1px solid color-mix(in srgb, CanvasText 25%, Canvas);
+  border-radius: 9px;
+  background: Canvas;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+}
+
+.primary {
+  background: light-dark(#1757bd, #a4c7ff);
+  color: light-dark(white, #072c60);
+  border-color: transparent;
+}
+
+button:enabled:hover {
+  box-shadow: inset 0 0 0 30px rgb(128 128 128 / 15%);
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+#result:not(:empty) {
+  margin: 14px 0 0;
+  color: CanvasText;
+}
+
+#result.error {
+  color: light-dark(#ad251b, #ffaaa1);
+}
